@@ -42,6 +42,10 @@ public class SalesTests(AppFixture app) : IClassFixture<AppFixture>
         Assert.Single(replies.Select(r => r.Id).Distinct());
         Assert.Equal(9, await app.Stock(material));
 
+        var edited = await manager.Sell(item, 2, 20, key);
+        Assert.Equal(("order.already_saved", replies[0].Id), (edited.Code, (int)edited.Body!["data"]!["id"]!));
+        Assert.Equal(9, await app.Stock(material));
+
         var other = await app.SignIn("cashier");
         Assert.Equal("order.key_used", (await other.Sell(item, 1, 10, key)).Code);
     }

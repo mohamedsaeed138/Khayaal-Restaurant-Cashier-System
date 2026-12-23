@@ -91,8 +91,15 @@ public sealed class BillService(IAppDb db, SettingsService settings, IApprovals 
         return await db.LockedAsync<int>(DbLocks.Stock, async () =>
         {
             // A retry after a lost connection or a double click finds the first bill instead of making another.
-            var existing = await db.Bills.Where(b => b.IdempotencyKey == r.Order.IdempotencyKey).Select(b => new { b.Id, b.CreatedById }).FirstOrDefaultAsync(ct);
-            if (existing is not null) return existing.CreatedById == user.Id ? existing.Id : Error.Conflict("order.key_used");
+            var existing = await db.Bills.AsNoTracking().Include(b => b.Lines).FirstOrDefaultAsync(b => b.IdempotencyKey == r.Order.IdempotencyKey, ct);
+            if (existing is not null)
+            {
+                if (existing.CreatedById != user.Id) return Error.Conflict("order.key_used");
+                // The first save went through unseen and the order was edited since: say so instead of dropping the edits.
+                var same = existing.Lines.ToDictionary(l => l.MenuItemId, l => l.Quantity) is var sold && r.Order.Merged() is var wanted
+                    && sold.Count == wanted.Count && sold.All(l => wanted.GetValueOrDefault(l.Key) == l.Value);
+                return same ? existing.Id : Error.Conflict("order.already_saved", new { existing.Id });
+            }
 
             var planned = await PlanAsync(r.Order, track: true, ct);
             if (!planned.Ok) return planned.Error!;

@@ -21,6 +21,8 @@ builder.Services.AddSerilog((_, log) =>
     log.MinimumLevel.Information()
         .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
         .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)
+        // It warns on every sign-in token that caching is off, which is what we want.
+        .MinimumLevel.Override("Microsoft.AspNetCore.Antiforgery", LogEventLevel.Error)
         // The exception handler and the request log already cover these.
         .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Update", LogEventLevel.Fatal)
         .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Fatal)
@@ -88,7 +90,6 @@ var staticFiles = new StaticFileOptions
     OnPrepareResponse = c => c.Context.Response.Headers.CacheControl =
         System.Text.RegularExpressions.Regex.IsMatch(c.File.Name, "-[A-Z0-9]{8}\\.") ? "public, max-age=31536000, immutable" : "no-cache",
 };
-app.UseDefaultFiles();
 app.UseStaticFiles(staticFiles);
 app.UseRouting();
 app.UseRequestTimeouts();
