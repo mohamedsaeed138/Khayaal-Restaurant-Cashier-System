@@ -23,6 +23,20 @@ public sealed class ClaimsFactory(UserManager<ApplicationUser> users, IOptions<I
     }
 }
 
+public static class AccountExtensions
+{
+    /// <summary>By username or confirmed email. Usernames cannot contain "@", so the two never mix.</summary>
+    public static Task<ApplicationUser?> FindByLoginAsync(this UserManager<ApplicationUser> users, string login) =>
+        login.Contains('@') ? users.FindByEmailAsync(login.Trim()) : users.FindByNameAsync(login.Trim());
+
+    public static async Task StartSessionAsync(this SignInManager<ApplicationUser> signIn, HttpContext http, ApplicationUser user)
+    {
+        await signIn.SignInAsync(user, isPersistent: false);
+        // The antiforgery token issued with this response must belong to the new identity.
+        http.User = await signIn.CreateUserPrincipalAsync(user);
+    }
+}
+
 /// <summary>Records security events that are not changes to a record.</summary>
 public sealed class SecurityAudit(AppDbContext db, ICurrentUser current, TimeProvider clock)
 {
@@ -45,7 +59,7 @@ public sealed class CredentialChecker(UserManager<ApplicationUser> users, SignIn
 
     public async Task<Result<ApplicationUser>> CheckAsync(string userName, string password, CancellationToken ct)
     {
-        var user = await users.FindByNameAsync(userName.Trim());
+        var user = await users.FindByLoginAsync(userName);
         if (user is not { IsActive: true })
         {
             // Spend the same time as a real check, so response time does not reveal which names exist.
@@ -69,7 +83,7 @@ public sealed class AuthService(UserManager<ApplicationUser> users, SignInManage
     {
         var user = await credentials.CheckAsync(r.UserName, r.Password, ct);
         if (!user.Ok) return user.Error!;
-        await SignInAsync(user.Value);
+        await signIn.StartSessionAsync(http.HttpContext!, user.Value);
         await audit.WriteAsync("SignIn", user.Value, ct: ct);
         return ToSession(user.Value);
     }
@@ -90,7 +104,7 @@ public sealed class AuthService(UserManager<ApplicationUser> users, SignInManage
             return new Error(changed.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.PasswordMismatch)) ? "auth.wrong_password" : "user.weak_password");
         user.MustChangePassword = false;
         await users.UpdateAsync(user);
-        await SignInAsync(user);
+        await signIn.StartSessionAsync(http.HttpContext!, user);
         return ToSession(user);
     }
 
@@ -104,14 +118,7 @@ public sealed class AuthService(UserManager<ApplicationUser> users, SignInManage
 
     private async Task<ApplicationUser?> MeAsync() => http.HttpContext!.User.Identity?.IsAuthenticated == true ? await users.GetUserAsync(http.HttpContext.User) : null;
 
-    private async Task SignInAsync(ApplicationUser user)
-    {
-        await signIn.SignInAsync(user, isPersistent: false);
-        // The antiforgery token issued with this response must belong to the new identity.
-        http.HttpContext!.User = await signIn.CreateUserPrincipalAsync(user);
-    }
-
     // Someone who must change their password can do nothing else yet, so the UI is told exactly that.
-    private static SessionDto ToSession(ApplicationUser u) => new(u.Id, u.UserName!, u.FullName, u.Role, u.Language, u.MustChangePassword,
+    internal static SessionDto ToSession(ApplicationUser u) => new(u.Id, u.UserName!, u.FullName, u.Role, u.Language, u.MustChangePassword, u.Email, u.PendingEmail,
         u.MustChangePassword ? [Permissions.Account] : [.. Permissions.For(u.Role)]);
 }

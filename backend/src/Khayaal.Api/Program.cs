@@ -38,7 +38,7 @@ builder.Services.AddSerilog((_, log) =>
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(config.GetConnectionString("Khayaal") is { Length: > 0 } cs ? cs
-    : throw new InvalidOperationException("Set ConnectionStrings:Khayaal."), logFolder, storageFolder);
+    : throw new InvalidOperationException("Set ConnectionStrings:Khayaal."), logFolder, storageFolder, config.GetRequiredSection("Mail"), development);
 builder.Services.AddCookieAuth(development);
 builder.Services.AddAntiforgery(o =>
 {

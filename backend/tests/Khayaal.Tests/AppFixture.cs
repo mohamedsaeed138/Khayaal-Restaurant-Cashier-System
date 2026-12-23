@@ -34,6 +34,7 @@ public class AppFixture : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Logs:Folder", LogFolder);
         builder.UseSetting("FileStorage:RootPath", StorageFolder);
         builder.UseSetting("RateLimits:SignInsPerMinute", $"{SignInsPerMinute}");
+        builder.UseSetting("RateLimits:EmailsPerMinute", $"{SignInsPerMinute}");
         builder.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(Clock));
     }
 

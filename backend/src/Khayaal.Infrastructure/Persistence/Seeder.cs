@@ -20,7 +20,7 @@ public sealed class Seeder(AppDbContext db, UserManager<ApplicationUser> users, 
         var system = await db.Users.WithDeleted().FirstOrDefaultAsync(u => u.UserName == ApplicationUser.SystemUserName, ct);
         if (system is null)
             Check(await users.CreateAsync(system = new ApplicationUser { UserName = ApplicationUser.SystemUserName, FullName = "System", Role = "", IsActive = false }));
-        current.ActAsSystem(system.Id, system.FullName);
+        current.ActAs(system.Id, system.FullName);
 
         if (!await db.Settings.AnyAsync(ct))
         {
@@ -32,7 +32,8 @@ public sealed class Seeder(AppDbContext db, UserManager<ApplicationUser> users, 
         {
             if (samples) await SampleAsync(ct);
             else if (config["Owner:UserName"] is { Length: > 0 } name && config["Owner:Password"] is { Length: > 0 } password)
-                Check(await users.CreateAsync(new ApplicationUser { UserName = name, FullName = config["Owner:FullName"] ?? name, Role = Roles.Owner, MustChangePassword = true }, password));
+                Check(await users.CreateAsync(new ApplicationUser { UserName = name, FullName = config["Owner:FullName"] ?? name, Role = Roles.Owner, MustChangePassword = true,
+                    Email = config["Owner:Email"] is { Length: > 0 } email ? email : null, EmailConfirmed = config["Owner:Email"] is { Length: > 0 } }, password));
             else logger.LogWarning("There is no owner account. Set Owner:UserName and Owner:Password, then restart");
         }
     }

@@ -12,6 +12,8 @@ public sealed class ApplicationUser : IdentityUser<int>, ITracked, ISoftDeletabl
     public required string Role { get; set; }
     public bool IsActive { get; set; } = true;
     public bool MustChangePassword { get; set; }
+    /// <summary>A new address waiting to be confirmed. Until then <c>Email</c> stays in use.</summary>
+    public string? PendingEmail { get; set; }
     public string Language { get; set; } = "en";
     public DateTime CreatedAtUtc { get; set; }
     public int? CreatedById { get; set; }

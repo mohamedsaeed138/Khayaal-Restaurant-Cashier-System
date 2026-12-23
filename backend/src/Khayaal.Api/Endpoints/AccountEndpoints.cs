@@ -11,11 +11,11 @@ public static class AccountEndpoints
     public static void MapAccount(this RouteGroupBuilder api)
     {
         var auth = api.MapGroup("/auth");
-        auth.MapGet("/session", async (IAuthService service, IAntiforgery csrf, HttpContext http, CancellationToken ct) =>
+        auth.MapGet("/session", async (IAuthService service, IAccountEmailService email, IAntiforgery csrf, HttpContext http, CancellationToken ct) =>
         {
             var session = await service.SessionAsync(ct);
             IssueToken(csrf, http);
-            return Results.Ok(new { user = session });
+            return Results.Ok(new { user = session, canEmail = email.Available });
         }).AllowAnonymous();
 
         auth.MapPost("/login", async (Login r, IAuthService service, IAntiforgery csrf, HttpContext http, CancellationToken ct) =>
@@ -40,6 +40,18 @@ public static class AccountEndpoints
             if (result.Ok) IssueToken(csrf, http);
             return result.ToHttp();
         }).RequirePermission(Permissions.Account).RequireRateLimiting(RateLimits.SignIn);
+
+        auth.MapPost("/forgot-password", (ForgotPassword r, IAccountEmailService s) => s.ForgotPassword(r).ToHttp()).AllowAnonymous().RequireRateLimiting(RateLimits.Emails);
+        auth.MapPost("/reset-password", async (ResetPassword r, IAccountEmailService s, CancellationToken ct) => (await s.ResetPasswordAsync(r, ct)).ToHttp())
+            .AllowAnonymous().RequireRateLimiting(RateLimits.SignIn);
+        auth.MapPut("/email", async (ChangeEmail r, IAccountEmailService s, CancellationToken ct) => (await s.ChangeEmailAsync(r, ct)).ToHttp())
+            .RequirePermission(Permissions.Account).RequireRateLimiting(RateLimits.Emails);
+        auth.MapPost("/confirm-email", async (ConfirmEmail r, IAccountEmailService s, IAntiforgery csrf, HttpContext http, CancellationToken ct) =>
+        {
+            var result = await s.ConfirmEmailAsync(r, ct);
+            if (result.Ok) IssueToken(csrf, http);
+            return result.ToHttp();
+        }).AllowAnonymous().RequireRateLimiting(RateLimits.SignIn);
 
         auth.MapPut("/language", async (SetLanguage r, IAuthService s, CancellationToken ct) => (await s.SetLanguageAsync(r.Language, ct)).ToHttp())
             .RequirePermission(Permissions.Account);

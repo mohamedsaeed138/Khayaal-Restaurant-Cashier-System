@@ -3,14 +3,14 @@ using Khayaal.Domain;
 
 namespace Khayaal.Application.Features;
 
-public sealed record UserDto(int Id, string UserName, string FullName, string Role, bool IsActive, bool IsLocked, bool MustChangePassword, DateTime CreatedAtUtc, bool IsDeleted);
+public sealed record UserDto(int Id, string UserName, string FullName, string? Email, string Role, bool IsActive, bool IsLocked, bool MustChangePassword, DateTime CreatedAtUtc, bool IsDeleted);
 public sealed record CreateUser(string UserName, string FullName, string Role, string Password);
 public sealed record UpdateUser(string FullName, string Role);
 public sealed record NewPassword(string Password);
 public sealed record ChangePassword(string CurrentPassword, string NewPassword);
 public sealed record Login(string UserName, string Password);
 public sealed record SetLanguage(string Language);
-public sealed record SessionDto(int Id, string UserName, string FullName, string Role, string Language, bool MustChangePassword, IReadOnlyCollection<string> Permissions);
+public sealed record SessionDto(int Id, string UserName, string FullName, string Role, string Language, bool MustChangePassword, string? Email, string? PendingEmail, IReadOnlyCollection<string> Permissions);
 
 public sealed class UserQuery : ListQuery
 {
@@ -75,7 +75,7 @@ public sealed class LoginValidator : AbstractValidator<Login>
 {
     public LoginValidator()
     {
-        RuleFor(x => x.UserName).NotEmpty().MaximumLength(30);
+        RuleFor(x => x.UserName).NotEmpty().MaximumLength(256);
         RuleFor(x => x.Password).NotEmpty().MaximumLength(128);
     }
 }
@@ -84,7 +84,7 @@ public sealed class ApprovalRequestValidator : AbstractValidator<ApprovalRequest
 {
     public ApprovalRequestValidator()
     {
-        RuleFor(x => x.UserName).NotEmpty().MaximumLength(30);
+        RuleFor(x => x.UserName).NotEmpty().MaximumLength(256);
         RuleFor(x => x.Password).NotEmpty().MaximumLength(128);
         RuleFor(x => x.BillId).NotNull().When(x => x.Action == Permissions.BillsVoid);
         RuleFor(x => x.Order!).NotNull().SetValidator(new OrderDraftValidator()).When(x => x.Action == Permissions.StockOverride);

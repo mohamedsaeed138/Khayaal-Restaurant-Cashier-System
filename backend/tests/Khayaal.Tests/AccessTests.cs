@@ -14,6 +14,7 @@ public class AccessTests(AppFixture app) : IClassFixture<AppFixture>
         OMC POST auth/logout
         OMC POST auth/change-password
         OMC PUT auth/language
+        OMC PUT auth/email
         OMC POST approvals
         O   GET users
         O   POST users
@@ -83,7 +84,7 @@ public class AccessTests(AppFixture app) : IClassFixture<AppFixture>
     [Fact]
     public void Every_endpoint_has_a_permission_and_is_in_the_role_table()
     {
-        string[] open = ["GET auth/session", "POST auth/login", " {**path}"];
+        string[] open = ["GET auth/session", "POST auth/login", "POST auth/forgot-password", "POST auth/reset-password", "POST auth/confirm-email", " {**path}"];
         foreach (var e in Endpoints())
         {
             var name = $"{e.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods[0]} {e.RoutePattern.RawText!["/api/".Length..].Replace(":int", "").TrimEnd('/')}";

@@ -46,6 +46,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
             e.ToTable("Users");
             e.Property(x => x.FullName).HasMaxLength(50);
             e.Property(x => x.Role).HasMaxLength(20);
+            e.Property(x => x.PendingEmail).HasMaxLength(256);
+            e.HasIndex(x => x.NormalizedEmail).IsUnique().HasFilter($"{live} AND [NormalizedEmail] IS NOT NULL").HasDatabaseName("EmailIndex");
             e.Property(x => x.Language).HasMaxLength(5);
             e.HasIndex(x => x.NormalizedUserName).IsUnique().HasFilter(live).HasDatabaseName("UserNameIndex");
         });

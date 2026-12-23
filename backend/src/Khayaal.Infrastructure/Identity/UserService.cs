@@ -19,7 +19,7 @@ public sealed class UserService(AppDbContext db, UserManager<ApplicationUser> us
         if (!string.IsNullOrWhiteSpace(q.Search)) rows = rows.Where(u => u.FullName.Contains(q.Search.Trim()) || u.UserName!.Contains(q.Search.Trim()));
         if (Roles.All.Contains(q.Role)) rows = rows.Where(u => u.Role == q.Role);
         var now = clock.GetUtcNow();
-        return rows.ToPageAsync(q, Sort, u => new UserDto(u.Id, u.UserName!, u.FullName, u.Role, u.IsActive, u.LockoutEnd > now, u.MustChangePassword, u.CreatedAtUtc, u.IsDeleted), ct);
+        return rows.ToPageAsync(q, Sort, u => new UserDto(u.Id, u.UserName!, u.FullName, u.Email, u.Role, u.IsActive, u.LockoutEnd > now, u.MustChangePassword, u.CreatedAtUtc, u.IsDeleted), ct);
     }
 
     public Task<Result<int>> CreateAsync(CreateUser r, CancellationToken ct) => db.LockedAsync<int>(DbLocks.Users, async () =>
@@ -72,6 +72,8 @@ public sealed class UserService(AppDbContext db, UserManager<ApplicationUser> us
         var user = await db.Users.WithDeleted().FirstOrDefaultAsync(u => u.Id == id && u.IsDeleted, ct);
         if (user is null) return Error.NotFound("user");
         user.IsDeleted = false;
+        // Someone else may use the address by now. The person can add another one.
+        if (user.NormalizedEmail is { } email && await db.Users.AnyAsync(u => u.NormalizedEmail == email, ct)) (user.Email, user.NormalizedEmail, user.EmailConfirmed) = (null, null, false);
         var saved = await db.SaveAsync("user.name_taken", ct);
         return saved.Ok ? id : saved.Error!;
     }, ct);
