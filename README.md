@@ -20,7 +20,7 @@ It began as a Windows desktop app for a college databases course. This version i
 
 ## Features
 
-- **Till:** tap to order, cash or card with change due, 80 mm receipts. Pressing Save twice, or retrying after a lost connection, never makes a second bill.
+- **Till:** tap to order, cash or card with change due, 80 mm receipts. Bills are numbered 1, 2, 3 without gaps. Pressing Save twice, or retrying after a lost connection, never makes a second bill.
 - **Stock:** every sale takes its recipe from stock. Two tills cannot sell the same last portion. Every movement is recorded.
 - **Voids instead of deletes:** a bill is never erased. Voiding asks for a reason and whether the food was made, then returns the ingredients or records them as waste.
 - **Manager approval:** a manager signs for one action on the cashier's screen, without the cashier signing out.
@@ -37,7 +37,9 @@ It began as a Windows desktop app for a college databases course. This version i
   | Users, settings, audit, logs | Yes | No | No |
 
 - **Audit and logs:** who changed what, with old and new values, linked to the server log.
+- **Forgotten passwords:** people add and confirm their own email, then reset their password with a link that works once, for 2 hours. Without a mail server, an owner resets it.
 - **English and Arabic**, with true right-to-left layout.
+- **Dark, light or the system's theme**, remembered on each device.
 - **Configurable currency** (Egyptian pound by default). Old bills keep the currency they were made in.
 - **Installable (PWA):** opens without a connection and keeps the menu and the current order. Saving a bill needs the server.
 
@@ -45,7 +47,7 @@ It began as a Windows desktop app for a college databases course. This version i
 
 - ASP.NET Core 11, EF Core 11, ASP.NET Core Identity, SQL Server
 - Angular 22 with the Angular CDK
-- FluentValidation, Serilog, ClosedXML, SkiaSharp, xUnit, Vitest
+- FluentValidation, Serilog, ClosedXML, SkiaSharp, MailKit, xUnit, Vitest
 
 ## Run it
 
@@ -61,6 +63,8 @@ dotnet run
 ```
 
 Open <http://localhost:5080>. The database and sample data are created on the first start. Sample sign-ins, which exist in development only, are `owner`, `manager` and `cashier`, all with the password `Khayaal-Demo-1`.
+
+No real email is sent in development. Each message is saved as an `.eml` file in `backend/src/Khayaal.Api/App_Data/emails`; open it to follow its link.
 
 While changing the frontend, keep `npm start` running in `frontend`: it rebuilds on every save, and the API serves the result.
 
@@ -84,13 +88,19 @@ Serve it over HTTPS, which signing in and installing both need. Set these as env
 |---|---|
 | `ConnectionStrings__Khayaal` | The SQL Server database |
 | `Owner__UserName`, `Owner__Password`, `Owner__FullName` | The first owner, created only while there is none. The password must be changed at first sign-in, then remove these settings. |
+| `Owner__Email` | Optional. Lets the first owner reset a forgotten password |
+| `FileStorage__RootPath` | Folder for menu photos and signing keys, such as `D:\Khayaal\Data`. Keep it outside the published app, so a new version never touches it |
+| `Mail__Host`, `Mail__Port`, `Mail__User`, `Mail__Password` | The SMTP server, always over an encrypted connection. Leave the host empty to turn email off |
+| `Mail__FromAddress`, `Mail__SiteAddress` | The sender, and the address people open the app at, which goes into the links |
+
+**Back up both the database and the storage folder.** Menu photos are files there, not in the database. The `keys` folder protects sign-ins, so keep its copies private.
 
 ## How it is built
 
 ```
 backend/src/Khayaal.Domain          entities and rules, no dependencies
 backend/src/Khayaal.Application     use cases, validation, permissions, paging
-backend/src/Khayaal.Infrastructure  database, sign-in, audit, Excel, images
+backend/src/Khayaal.Infrastructure  database, sign-in, audit, Excel, photos, email
 backend/src/Khayaal.Api             HTTP endpoints
 backend/tests                       unit tests, and API tests on a real SQL Server
 frontend/src/app                    core, shared ui, shell, and one file or folder per screen
@@ -104,6 +114,7 @@ frontend/src/app                    core, shared ui, shell, and one file or fold
 | ![Bookings](Screenshots/v2/booking.png) | ![Bills](Screenshots/v2/bills.png) |
 | ![Raw materials](Screenshots/v2/raw.png) | ![Best sales](Screenshots/v2/best-sales.png) |
 | ![Audit](Screenshots/v2/audit.png) | ![Login](Screenshots/v2/login.png) |
+| ![Light theme](Screenshots/v2/home-light.png) | ![Account](Screenshots/v2/account.png) |
 
 <img src="Screenshots/v2/phone.png" alt="On a phone" width="260">
 
