@@ -7,62 +7,108 @@
 <a href="https://github.com/mohamedsaeed138/Khayaal-Restaurant-Cashier-System/pulls"><img src="https://img.shields.io/github/issues-pr/mohamedsaeed138/Khayaal-Restaurant-Cashier-System" alt="Pull Requests Badge"/></a>
 <a href="https://github.com/mohamedsaeed138/Khayaal-Restaurant-Cashier-System/issues"><img src="https://img.shields.io/github/issues/mohamedsaeed138/Khayaal-Restaurant-Cashier-System" alt="Issues Badge"/></a>
 <a href="https://github.com/mohamedsaeed138/Khayaal-Restaurant-Cashier-System/graphs/contributors"><img alt="GitHub contributors" src="https://img.shields.io/github/contributors/mohamedsaeed138/Khayaal-Restaurant-Cashier-System?color=2b9348"></a>
-<a href="https://github.com/mohamedsaeed138/Khayaal-Restaurant-Cashier-System/blob/main/LICENSE"><img src="https://img.shields.io/github/license/mohamedsaeed138/Khayaal-Restaurant-Cashier-System?color=2b9348" alt="License Badge"/></a>
+<a href="https://github.com/mohamedsaeed138/Khayaal-Restaurant-Cashier-System/blob/master/LICENSE.txt"><img src="https://img.shields.io/github/license/mohamedsaeed138/Khayaal-Restaurant-Cashier-System?color=2b9348" alt="License Badge"/></a>
 </p>
 
 ## Description
 
-Khayaal Restaurant Cashier System is a CRUD desktop (for Windows only) project to manage sales, purchases, stock, and table bookings for cafes or restaurants. It was created for a college databases course, using the following technologies: .NET Framework 4.8, Bunifu UI Winforms, Guna UI Winforms, ADO.NET, and Microsoft SQL Server.
+Khayaal is a cashier system for cafes and restaurants: selling, stock, recipes, purchases, table bookings and reports, in English and Arabic.
 
-## Installation Instructions
+It began as a Windows desktop app for a college databases course. This version is a full rebuild as an installable web app that keeps the original look and screens. The original is still here, untouched, as [`v1.0.0`](https://github.com/mohamedsaeed138/Khayaal-Restaurant-Cashier-System/tree/v1.0.0).
 
-### Prerequisites
-
-- .NET Framework 4.8
-- Bunifu UI Winforms: You can download Bunifu UI Winforms from the official website
-- Guna UI Winforms: You can download Guna UI Winforms from the official website
-- Microsoft SQL Server
-
-### Clone the Repository
-
-   ```sh
-   git clone https://github.com/mohamedsaeed138/Khayaal-Restaurant-Cashier-System.git
-   cd Khayaal-Restaurant-Cashier-System
-   ```
-
-### Set Up the Database
-
-- Ensure Microsoft SQL Server is running.
-- Copy the database file provided in the repository (`database.mdf`) to your SQL Server data directory.
-- Attach the database file in SQL Server Management Studio (SSMS).
-- Update the connection string in the configuration files to match your SQL Server configuration.
-
-### Build and Run the Project
-
-- Build the project in Visual Studio.
-- Run the project to start the application.
-
-**Note**: This project is for Windows only.
+![Home](Screenshots/v2/home.png)
 
 ## Features
 
-- CRUD operations on: Bills, Purchases, Items, and Booking
-- Monitoring Stock
-- Monitoring Best Sales
-- Relate Items with Raw Materials
-- Export Data To Excel Sheets
-- System Supports English & Arabic
+- **Till:** tap to order, cash or card with change due, 80 mm receipts. Pressing Save twice, or retrying after a lost connection, never makes a second bill.
+- **Stock:** every sale takes its recipe from stock. Two tills cannot sell the same last portion. Every movement is recorded.
+- **Voids instead of deletes:** a bill is never erased. Voiding asks for a reason and whether the food was made, then returns the ingredients or records them as waste.
+- **Manager approval:** a manager signs for one action on the cashier's screen, without the cashier signing out.
+- **Purchases, recipes, bookings and best sales**, with paging, filters and Excel export.
+- **Three roles**, enforced by the server:
 
-## Technologies/Frameworks Used
+  | | Owner | Manager | Cashier |
+  |---|---|---|---|
+  | Sell, print, bookings | Yes | Yes | Yes |
+  | Bills | All | All | Their own |
+  | Void a bill, sell without enough stock | Yes | Yes | With approval |
+  | Menu, materials, recipes | Yes | Yes | View |
+  | Purchases, stock corrections, reports, export | Yes | Yes | No |
+  | Users, settings, audit, logs | Yes | No | No |
 
-- .NET Framework 4.8
-- For UI
-  - Bunifu UI Winforms
-  - Guna UI Winforms
-- ADO.NET (Microsoft SQL Server data access provider for .NET)
-- Microsoft SQL Server
+- **Audit and logs:** who changed what, with old and new values, linked to the server log.
+- **English and Arabic**, with true right-to-left layout.
+- **Configurable currency** (Egyptian pound by default). Old bills keep the currency they were made in.
+- **Installable (PWA):** opens without a connection and keeps the menu and the current order. Saving a bill needs the server.
+
+## Technologies
+
+- ASP.NET Core 11, EF Core 11, ASP.NET Core Identity, SQL Server
+- Angular 22 with the Angular CDK
+- FluentValidation, Serilog, ClosedXML, SkiaSharp, xUnit, Vitest
+
+## Run it
+
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download), [Node.js 26](https://nodejs.org) and SQL Server LocalDB, which comes with Visual Studio. For another SQL Server, change the connection string in `backend/src/Khayaal.Api/appsettings.Development.json`.
+
+```sh
+git clone https://github.com/mohamedsaeed138/Khayaal-Restaurant-Cashier-System.git
+cd Khayaal-Restaurant-Cashier-System/frontend
+npm ci
+npm run build
+cd ../backend/src/Khayaal.Api
+dotnet run
+```
+
+Open <http://localhost:5080>. The database and sample data are created on the first start. Sample sign-ins, which exist in development only, are `owner`, `manager` and `cashier`, all with the password `Khayaal-Demo-1`.
+
+While changing the frontend, keep `npm start` running in `frontend`: it rebuilds on every save, and the API serves the result.
+
+### Tests
+
+```sh
+cd backend && dotnet run --project tests/Khayaal.Tests   # uses temporary LocalDB databases
+cd frontend && npm test
+```
+
+### Production
+
+```sh
+cd frontend && npm ci && npm run build
+cd ../backend && dotnet publish src/Khayaal.Api -c Release -o ../publish
+```
+
+Serve it over HTTPS, which signing in and installing both need. Set these as environment variables, never in the source:
+
+| Setting | Meaning |
+|---|---|
+| `ConnectionStrings__Khayaal` | The SQL Server database |
+| `Owner__UserName`, `Owner__Password`, `Owner__FullName` | The first owner, created only while there is none. The password must be changed at first sign-in, then remove these settings. |
+
+## How it is built
+
+```
+backend/src/Khayaal.Domain          entities and rules, no dependencies
+backend/src/Khayaal.Application     use cases, validation, permissions, paging
+backend/src/Khayaal.Infrastructure  database, sign-in, audit, Excel, images
+backend/src/Khayaal.Api             HTTP endpoints
+backend/tests                       unit tests, and API tests on a real SQL Server
+frontend/src/app                    core, shared ui, shell, and one file or folder per screen
+```
 
 ## Screenshots
+
+| | |
+|---|---|
+| ![Arabic](Screenshots/v2/home-arabic.png) | ![Receipt](Screenshots/v2/receipt.png) |
+| ![Bookings](Screenshots/v2/booking.png) | ![Bills](Screenshots/v2/bills.png) |
+| ![Raw materials](Screenshots/v2/raw.png) | ![Best sales](Screenshots/v2/best-sales.png) |
+| ![Audit](Screenshots/v2/audit.png) | ![Login](Screenshots/v2/login.png) |
+
+<img src="Screenshots/v2/phone.png" alt="On a phone" width="260">
+
+<details>
+<summary>The original desktop app (v1.0.0)</summary>
 
 - Login Form ![Login Form](Screenshots/login.png?raw=true)
 - Create new item ![Create new item](Screenshots/new%20item.png?raw=true)
@@ -74,6 +120,8 @@ Khayaal Restaurant Cashier System is a CRUD desktop (for Windows only) project t
 - Purchases Form ![Purchases Form](Screenshots/purchases.png?raw=true)
 - Create new booking ![Create new booking](Screenshots/new%20booking.png?raw=true)
 
+</details>
+
 ## Contribution Guidelines
 
 We welcome contributions to improve the Khayaal Restaurant Cashier System! If you'd like to contribute, please follow these guidelines:
@@ -83,7 +131,7 @@ We welcome contributions to improve the Khayaal Restaurant Cashier System! If yo
 3. Make your changes and test thoroughly.
 4. Commit your changes with descriptive commit messages: `git commit -m "Add new feature"` or `git commit -m "Fix issue #123"`.
 5. Push your changes to your fork: `git push origin feature/new-feature`.
-6. Submit a pull request to the `main` branch of the original repository.
+6. Submit a pull request to the `master` branch of the original repository.
 7. Ensure your pull request description clearly explains your changes and the problem it solves.
 
 We appreciate your contributions and thank you for helping to improve Khayaal Restaurant Cashier System!
