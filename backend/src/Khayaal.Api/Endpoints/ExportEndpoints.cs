@@ -28,7 +28,7 @@ public static class ExportEndpoints
                 await s.ListAsync((RecipeQuery)q.ForExport(), ct), r => [r.Item, r.Material, r.QuantityNeeded, r.Unit]));
         export.MapGet("/bills", async ([AsParameters] BillQuery q, [AsParameters] Format f, BillService s, IExcelExporter x, CancellationToken ct) =>
             f.File(x, "Bills", ["Serial", "User", "Total", "Currency", "Payment", "Date", "Status", "Reason"],
-                (await s.ListAsync((BillQuery)q.ForExport(), ct)).Page, b => [b.Id, b.CashierName, b.Total, b.CurrencyCode, f.T(b.PaymentMethod.ToString()), f.Local(b.AtUtc), f.T(b.IsVoided ? "Voided" : "Active"), b.VoidReason]));
+                (await s.ListAsync((BillQuery)q.ForExport(), ct)).Page, b => [b.Number, b.CashierName, b.Total, b.CurrencyCode, f.T(b.PaymentMethod.ToString()), f.Local(b.AtUtc), f.T(b.IsVoided ? "Voided" : "Active"), b.VoidReason]));
         export.MapGet("/purchases", async ([AsParameters] ListQuery q, [AsParameters] Format f, PurchaseService s, IExcelExporter x, CancellationToken ct) =>
             f.File(x, "Purchases", ["Material", "Category", "Quantity", "Unit", "Unit price", "Total", "Currency", "User", "Date", "Notes", "Status"],
                 (await s.ListAsync(q.ForExport(), ct)).Page, p => [p.Material, p.Category, p.Quantity, p.Unit, p.UnitPrice, p.Total, p.CurrencyCode, p.BuyerName, f.Local(p.AtUtc), p.Notes, f.T(p.IsReversed ? "Reversed" : "Active")]));

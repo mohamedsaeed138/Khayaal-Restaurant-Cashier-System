@@ -93,7 +93,7 @@ public class AppFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
 public sealed record Reply(int Status, JsonNode? Body, HttpResponseMessage Raw)
 {
-    public int Id => Status == 200 ? (int)Body! : throw new InvalidOperationException($"{Status}: {Body}");
+    public int Id => Status == 200 ? (int)(Body as JsonObject is { } saved ? saved["id"]! : Body!) : throw new InvalidOperationException($"{Status}: {Body}");
     public string? Code => (string?)Body?["code"];
     public JsonArray Items => (Body!["items"] ?? Body["page"]!["items"])!.AsArray();
 }

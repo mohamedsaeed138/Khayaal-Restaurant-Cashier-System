@@ -10,13 +10,13 @@ import { FORM_UI } from '../ui';
   selector: 'app-receipt',
   imports: [FORM_UI],
   template: `
-    <app-dialog [heading]="t('receipt.title', { id: data.id })">
+    <app-dialog [heading]="t('receipt.title', { id: data.number })">
       @if (detail(); as d) {
         <div class="receipt" #paper>
           <h3>Khayaal</h3>
           @if (d.bill.isVoided) { <p class="voided">{{ t('bill.voided') }}</p> }
           <dl>
-            <dt>{{ t('receipt.serial') }}</dt><dd>{{ d.bill.id }}</dd>
+            <dt>{{ t('receipt.serial') }}</dt><dd>{{ d.bill.number }}</dd>
             <dt>{{ t('receipt.cashier') }}</dt><dd><bdi>{{ d.bill.cashierName }}</bdi></dd>
             <dt>{{ t('date') }}</dt><dd>{{ i18n.dateTime(d.bill.atUtc) }}</dd>
           </dl>
@@ -40,7 +40,7 @@ export class ReceiptDialog {
   private readonly api = inject(Api);
   readonly i18n = inject(I18n);
   readonly t = this.i18n.t;
-  readonly data = inject<{ id: number; print?: boolean }>(DIALOG_DATA);
+  readonly data = inject<{ id: number; number: number; print?: boolean }>(DIALOG_DATA);
   readonly detail = signal<BillDetail | null>(null);
   private readonly paper = viewChild<ElementRef<HTMLElement>>('paper');
   /** Amounts in the table have no symbol; the narrow paper has no room and the total names the currency. */

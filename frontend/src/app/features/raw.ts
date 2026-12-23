@@ -73,7 +73,7 @@ export class AdjustForm {
         <tbody>@for (m of list.items(); track m.id) { <tr>
           <td class="nowrap">{{ i18n.dateTime(m.atUtc) }}</td><td>{{ t('move.' + m.type) }}</td>
           <td class="num" dir="ltr">{{ m.change > 0 ? '+' : '' }}{{ i18n.number(m.change) }}</td><td class="num">{{ i18n.number(m.balanceAfter) }}</td>
-          <td><bdi>{{ m.userName }}</bdi></td><td>@if (m.billId) { {{ t('bill.number', { id: m.billId }) }} } <bdi>{{ m.reason }}</bdi></td></tr> }</tbody>
+          <td><bdi>{{ m.userName }}</bdi></td><td>@if (m.billNumber) { {{ t('bill.number', { id: m.billNumber }) }} } <bdi>{{ m.reason }}</bdi></td></tr> }</tbody>
       </table></app-list>
     </app-dialog>`,
 })

@@ -5,6 +5,8 @@ public enum PaymentMethod { Cash, Card }
 /// <summary>A sale. Names, prices and currency are copied in, so later menu changes never alter it.</summary>
 public sealed class Bill : Entity, INeverDeleted
 {
+    /// <summary>The number people see: 1, 2, 3 with no gaps. The ID can skip and stays internal.</summary>
+    public int Number { get; set; }
     public Guid IdempotencyKey { get; set; }
     public required string CashierName { get; set; }
     public required string CurrencyCode { get; set; }

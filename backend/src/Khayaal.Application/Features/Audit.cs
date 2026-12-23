@@ -1,8 +1,10 @@
+using System.Globalization;
+using Khayaal.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Khayaal.Application.Features;
 
-public sealed record AuditDto(long Id, DateTime AtUtc, int? UserId, string? UserName, string? ApprovedBy, string Action, string EntityType, string? EntityId,
+public sealed record AuditDto(long Id, DateTime AtUtc, int? UserId, string? UserName, string? ApprovedBy, string Action, string EntityType, string? EntityId, int? BillNumber,
     string? TraceId, string? IpAddress, IReadOnlyList<AuditDetailDto> Details);
 public sealed record AuditDetailDto(string Field, string? OldValue, string? NewValue);
 
@@ -34,7 +36,14 @@ public sealed class AuditService(IAppDb db)
         var sorted = oldestFirst ? rows.OrderBy(a => a.AtUtc).ThenBy(a => a.Id) : rows.OrderByDescending(a => a.AtUtc).ThenByDescending(a => a.Id);
         var items = await sorted.Skip((page - 1) * size).Take(size).Select(a => new AuditDto(a.Id, a.AtUtc, a.UserId, a.UserName,
             db.StaffNames.Where(u => u.Id == a.ApprovedById).Select(u => u.Name).FirstOrDefault(), a.Action,
-            a.EntityType, a.EntityId, a.TraceId, a.IpAddress, a.Details.OrderBy(d => d.Id).Select(d => new AuditDetailDto(d.Field, d.OldValue, d.NewValue)).ToList())).ToListAsync(ct);
+            a.EntityType, a.EntityId, null, a.TraceId, a.IpAddress, a.Details.OrderBy(d => d.Id).Select(d => new AuditDetailDto(d.Field, d.OldValue, d.NewValue)).ToList())).ToListAsync(ct);
+        // People know a bill by its number, not by its internal ID.
+        var ids = items.Where(a => a.EntityType == nameof(Bill)).Select(a => int.Parse(a.EntityId!, CultureInfo.InvariantCulture)).Distinct().ToList();
+        if (ids.Count > 0)
+        {
+            var numbers = await db.Bills.Where(b => ids.Contains(b.Id)).ToDictionaryAsync(b => b.Id.ToString(CultureInfo.InvariantCulture), b => b.Number, ct);
+            items = [.. items.Select(a => a.EntityType == nameof(Bill) ? a with { BillNumber = numbers.GetValueOrDefault(a.EntityId!) } : a)];
+        }
         return new(items, total, page, size);
     }
 }

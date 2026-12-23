@@ -9,7 +9,8 @@ namespace Khayaal.Application.Features;
 public sealed record CreateBill(OrderDraft Order, decimal ExpectedTotal, PaymentMethod PaymentMethod, decimal? CashReceived, bool OverrideStock, string? ApprovalToken);
 public sealed record VoidBill(string Reason, bool WasPrepared, string? ApprovalToken);
 public sealed record Shortage(int MaterialId, string Material, string Unit, decimal Needed, decimal Available);
-public sealed record BillDto(int Id, DateTime AtUtc, string CashierName, int? CashierId, decimal Total, string CurrencyCode, PaymentMethod PaymentMethod,
+public sealed record SavedBill(int Id, int Number);
+public sealed record BillDto(int Id, int Number, DateTime AtUtc, string CashierName, int? CashierId, decimal Total, string CurrencyCode, PaymentMethod PaymentMethod,
     bool IsVoided, DateTime? VoidedAtUtc, string? VoidReason, bool? WasPrepared, bool StockOverridden);
 public sealed record BillLineDto(string ItemName, decimal UnitPrice, int Quantity, decimal LineTotal);
 public sealed record BillDetailDto(BillDto Bill, decimal? CashReceived, decimal? ChangeDue, IReadOnlyList<BillLineDto> Lines);
@@ -50,18 +51,18 @@ public static class ApprovalTargets
 public sealed class BillService(IAppDb db, SettingsService settings, IApprovals approvals, ICurrentUser user, TimeProvider clock)
 {
     public static readonly SortMap<Bill> Sort = new SortMap<Bill>("date", true, x => x.Id)
-        .Add("date", x => x.CreatedAtUtc).Add("serial", x => x.Id).Add("total", x => x.Total).Add("user", x => x.CashierName);
+        .Add("date", x => x.CreatedAtUtc).Add("serial", x => x.Number).Add("total", x => x.Total).Add("user", x => x.CashierName);
 
     private IQueryable<Bill> Visible =>
         user.Can(Permissions.BillsViewAll) ? db.Bills.AsNoTracking() : db.Bills.AsNoTracking().Where(b => b.CreatedById == user.Id);
 
-    private static readonly System.Linq.Expressions.Expression<Func<Bill, BillDto>> ToDto = b => new BillDto(b.Id, b.CreatedAtUtc, b.CashierName, b.CreatedById,
+    private static readonly System.Linq.Expressions.Expression<Func<Bill, BillDto>> ToDto = b => new BillDto(b.Id, b.Number, b.CreatedAtUtc, b.CashierName, b.CreatedById,
         b.Total, b.CurrencyCode, b.PaymentMethod, b.IsVoided, b.VoidedAtUtc, b.VoidReason, b.WasPrepared, b.StockOverrideById != null);
 
     public async Task<PagedWithTotals<BillDto>> ListAsync(BillQuery q, CancellationToken ct)
     {
         var rows = Visible;
-        if (q.Text is { } text) rows = int.TryParse(text, out var id) ? rows.Where(b => b.Id == id) : rows.Where(b => b.CashierName.Contains(text));
+        if (q.Text is { } text) rows = int.TryParse(text, out var number) ? rows.Where(b => b.Number == number) : rows.Where(b => b.CashierName.Contains(text));
         if (q.MinTotal is { } min) rows = rows.Where(b => b.Total >= min);
         if (q.Voided is { } voided) rows = rows.Where(b => b.IsVoided == voided);
         if (q.FromUtc is { } from) rows = rows.Where(b => b.CreatedAtUtc >= from);
@@ -85,10 +86,10 @@ public sealed class BillService(IAppDb db, SettingsService settings, IApprovals 
         return plan.Ok ? plan.Value.Shortages : plan.Error!;
     }
 
-    public async Task<Result<int>> CreateAsync(CreateBill r, CancellationToken ct)
+    public async Task<Result<SavedBill>> CreateAsync(CreateBill r, CancellationToken ct)
     {
         var currency = await settings.CurrencyAsync(ct);
-        return await db.LockedAsync<int>(DbLocks.Stock, async () =>
+        return await db.LockedAsync<SavedBill>(DbLocks.Stock, async () =>
         {
             // A retry after a lost connection or a double click finds the first bill instead of making another.
             var existing = await db.Bills.AsNoTracking().Include(b => b.Lines).FirstOrDefaultAsync(b => b.IdempotencyKey == r.Order.IdempotencyKey, ct);
@@ -98,7 +99,8 @@ public sealed class BillService(IAppDb db, SettingsService settings, IApprovals 
                 // The first save went through unseen and the order was edited since: say so instead of dropping the edits.
                 var same = existing.Lines.ToDictionary(l => l.MenuItemId, l => l.Quantity) is var sold && r.Order.Merged() is var wanted
                     && sold.Count == wanted.Count && sold.All(l => wanted.GetValueOrDefault(l.Key) == l.Value);
-                return same ? existing.Id : Error.Conflict("order.already_saved", new { existing.Id });
+                var first = new SavedBill(existing.Id, existing.Number);
+                return same ? first : Error.Conflict("order.already_saved", first);
             }
 
             var planned = await PlanAsync(r.Order, track: true, ct);
@@ -132,8 +134,9 @@ public sealed class BillService(IAppDb db, SettingsService settings, IApprovals 
                 bill.Ingredients.Add(new BillIngredient { RawMaterialId = material.Id, Quantity = needed });
                 db.StockMovements.Add(material.Move(-needed, StockMovementType.Sale, bill: bill));
             }
+            bill.Number = await db.NextNumberAsync(NumberCounter.Bill, ct);
             var saved = await db.SaveAsync("order.key_used", ct);
-            return saved.Ok ? bill.Id : saved.Error!;
+            return saved.Ok ? new SavedBill(bill.Id, bill.Number) : saved.Error!;
         }, ct);
     }
 

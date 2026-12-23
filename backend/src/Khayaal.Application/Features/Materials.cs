@@ -7,7 +7,7 @@ namespace Khayaal.Application.Features;
 public sealed record MaterialDto(int Id, string Name, string Category, string Unit, decimal Quantity, decimal LowStockThreshold, bool IsLow, bool IsDeleted);
 public sealed record SaveMaterial(string Name, string Category, string Unit, decimal LowStockThreshold);
 public sealed record AdjustStock(decimal NewQuantity, string Reason);
-public sealed record MovementDto(int Id, DateTime AtUtc, string Material, string Unit, StockMovementType Type, decimal Change, decimal BalanceAfter, string? Reason, int? BillId, int? PurchaseId, string? UserName);
+public sealed record MovementDto(int Id, DateTime AtUtc, string Material, string Unit, StockMovementType Type, decimal Change, decimal BalanceAfter, string? Reason, int? BillNumber, int? PurchaseId, string? UserName);
 
 public sealed class MaterialQuery : ListQuery
 {
@@ -71,7 +71,7 @@ public sealed class MaterialService(IAppDb db)
         if (q.FromUtc is { } from) rows = rows.Where(m => m.CreatedAtUtc >= from);
         if (q.ToUtc is { } to) rows = rows.Where(m => m.CreatedAtUtc < to);
         return rows.ToPageAsync(q, MovementSort, m => new MovementDto(m.Id, m.CreatedAtUtc, m.RawMaterial.Name, m.RawMaterial.Unit, m.Type, m.Change,
-            m.BalanceAfter, m.Reason, m.BillId, m.PurchaseId, db.StaffNames.Where(u => u.Id == m.CreatedById).Select(u => u.Name).FirstOrDefault()), ct);
+            m.BalanceAfter, m.Reason, (int?)m.Bill!.Number, m.PurchaseId, db.StaffNames.Where(u => u.Id == m.CreatedById).Select(u => u.Name).FirstOrDefault()), ct);
     }
 
     public async Task<Result<int>> CreateAsync(SaveMaterial r, CancellationToken ct)

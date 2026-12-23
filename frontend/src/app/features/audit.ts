@@ -19,13 +19,13 @@ const TYPES = ['Bill', 'BillLine', 'Purchase', 'MenuItem', 'RawMaterial', 'Recip
       <app-pick [list]="list" key="action" [label]="t('audit.action')" [options]="actions()" />
       <app-pick [list]="list" key="entityType" [label]="t('audit.record')" [options]="types()" />
       <app-period [list]="list" />
-      @if (list.query()['entityId'] || list.query()['traceId']) { <button type="button" class="btn ghost" (click)="list.clear()"><app-icon name="close" /> {{ list.query()['entityId'] ? t('audit.one', { type: t('type.' + list.query()['entityType']), id: list.query()['entityId']! + '' }) : t('audit.request') }}</button> }
+      @if (list.query()['entityId'] || list.query()['traceId']) { <button type="button" class="btn ghost" (click)="list.clear()"><app-icon name="close" /> {{ list.query()['entityId'] ? t('audit.one', { type: t('type.' + list.query()['entityType']), id: list.items()[0]?.billNumber ?? list.query()['entityId']! + '' }) : t('audit.request') }}</button> }
     </div>
     <app-list [list]="list"><table>
       <thead><tr><th app-sort="date" [list]="list">{{ t('date') }}</th><th>{{ t('user') }}</th><th>{{ t('audit.action') }}</th><th>{{ t('audit.record') }}</th><th>{{ t('audit.changes') }}</th><th>{{ t('details') }}</th></tr></thead>
       <tbody>@for (a of list.items(); track a.id) { <tr>
         <td class="nowrap">{{ i18n.dateTime(a.atUtc) }}</td><td><bdi>{{ a.userName ?? '—' }}</bdi> @if (a.approvedBy) { <br /><small>{{ t('audit.approved', { name: a.approvedBy }) }}</small> }</td>
-        <td><span class="pill" [class.bad]="bad.has(a.action)" [class.good]="a.action === 'Create' || a.action === 'Restore'">{{ t('action.' + a.action) }}</span></td><td class="nowrap">{{ t('type.' + a.entityType) }} <bdi>{{ a.entityId }}</bdi></td>
+        <td><span class="pill" [class.bad]="bad.has(a.action)" [class.good]="a.action === 'Create' || a.action === 'Restore'">{{ t('action.' + a.action) }}</span></td><td class="nowrap">{{ t('type.' + a.entityType) }} <bdi>{{ a.billNumber ?? a.entityId }}</bdi></td>
         <td>@if (a.details.length) { <details [open]="a.details.length <= 3"><summary>{{ t('audit.fields', { count: a.details.length }) }}</summary>
           <dl>@for (d of a.details; track $index) { <div><dt dir="ltr">{{ d.field }}</dt><dd>@if (d.oldValue !== null) { <del><bdi>{{ d.oldValue }}</bdi></del> <app-icon name="next" /> } <bdi>{{ d.newValue ?? '—' }}</bdi></dd></div> }</dl></details> }</td>
         <td><small dir="ltr">{{ a.ipAddress }}</small><br />@if (a.traceId) { <a routerLink="/logs" [queryParams]="{ search: a.traceId }">{{ t('audit.logs') }}</a> }</td></tr> }</tbody>

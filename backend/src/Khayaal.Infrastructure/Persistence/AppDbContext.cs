@@ -25,6 +25,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<DiningTable> Tables => Set<DiningTable>();
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<RestaurantSettings> Settings => Set<RestaurantSettings>();
+    public DbSet<NumberCounter> NumberCounters => Set<NumberCounter>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public IQueryable<StaffName> StaffNames => Users.WithDeleted().Select(u => new StaffName { Id = u.Id, Name = u.FullName });
 
@@ -93,6 +94,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
             e.Property(x => x.CurrencyCode).HasMaxLength(3);
             e.Property(x => x.VoidReason).HasMaxLength(200);
             e.Ignore(x => x.ChangeDue);
+            e.HasIndex(x => x.Number).IsUnique();
             e.HasIndex(x => x.IdempotencyKey).IsUnique();
             e.HasIndex(x => x.CreatedAtUtc);
             e.HasIndex(x => new { x.CreatedById, x.CreatedAtUtc });
@@ -120,6 +122,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
             e.HasIndex(x => new { x.TableId, x.StartUtc });
             e.HasIndex(x => x.StartUtc);
         });
+        b.Entity<NumberCounter>(e => { e.HasKey(x => x.Key); e.Property(x => x.Key).HasMaxLength(50); });
         b.Entity<RestaurantSettings>().Property(x => x.CurrencyCode).HasMaxLength(3);
         b.Entity<AuditLog>(e =>
         {
@@ -195,6 +198,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     }
 
     public void ExpectVersion(Entity entity, byte[] version) => Entry(entity).Property(e => e.RowVersion).OriginalValue = version;
+
+    public async Task<int> NextNumberAsync(string key, CancellationToken ct = default)
+    {
+        if (Database.CurrentTransaction is null) throw new InvalidOperationException("Numbers are only given out inside a transaction.");
+        // The row stays locked until the transaction ends, so two sales can never get the same number.
+        var rows = await Database.SqlQuery<int>($"UPDATE NumberCounters SET LastValue = LastValue + 1 OUTPUT INSERTED.LastValue AS [Value] WHERE [Key] = {key}").ToListAsync(ct);
+        return rows is [var next] ? next : throw new InvalidOperationException($"The number counter '{key}' is missing.");
+    }
 
     public async Task<Result<T>> LockedAsync<T>(string lockName, Func<Task<Result<T>>> work, CancellationToken ct = default)
     {

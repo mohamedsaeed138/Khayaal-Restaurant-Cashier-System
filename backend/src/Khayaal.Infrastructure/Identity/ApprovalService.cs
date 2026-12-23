@@ -23,7 +23,7 @@ public sealed class ApprovalService(AppDbContext db, CredentialChecker credentia
         var target = r.Action == Permissions.BillsVoid ? ApprovalTargets.Bill(r.BillId!.Value) : ApprovalTargets.Order(r.Order!);
         var expires = clock.GetUtcNow().UtcDateTime + Lifetime;
         db.ApprovalGrants.Add(new ApprovalGrant { TokenHash = Hash(token), Action = r.Action, Target = target, ApproverId = approver.Id, RequesterId = user.Id!.Value, ExpiresAtUtc = expires });
-        await audit.WriteAsync("Approve", null, approver.Id, r.BillId is { } id ? $"bill {id}" : "order", ct);
+        await audit.WriteAsync("Approve", null, approver.Id, target.StartsWith("order") ? "order" : $"bill {await db.Bills.Where(b => b.Id == r.BillId).Select(b => b.Number).FirstOrDefaultAsync(ct)}", ct);
         return new ApprovalToken(token, expires, approver.FullName);
     }
 

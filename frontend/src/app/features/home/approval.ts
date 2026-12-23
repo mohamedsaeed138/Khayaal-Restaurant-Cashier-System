@@ -5,7 +5,7 @@ import { I18n } from '../../core/i18n';
 import { OrderDraft } from '../../core/models';
 import { FORM_UI } from '../../ui';
 
-export interface ApprovalAsk { action: 'Bills.Void' | 'Bills.StockOverride'; billId?: number; order?: OrderDraft }
+export interface ApprovalAsk { action: 'Bills.Void' | 'Bills.StockOverride'; billId?: number; billNumber?: number; order?: OrderDraft }
 
 /** A manager signs for one action on the cashier's screen. The cashier stays signed in. Gives the one-time token. */
 @Component({
@@ -13,7 +13,7 @@ export interface ApprovalAsk { action: 'Bills.Void' | 'Bills.StockOverride'; bil
   imports: [FORM_UI],
   template: `
     <app-dialog [heading]="t('approval.title')" [action]="t('approval.action')" [save]="save" [blocked]="!userName().trim() || !password()">
-      <p>{{ t(ask.action === 'Bills.Void' ? 'approval.void' : 'approval.stock', { id: ask.billId ?? '' }) }}</p>
+      <p>{{ t(ask.action === 'Bills.Void' ? 'approval.void' : 'approval.stock', { id: ask.billNumber ?? '' }) }}</p>
       <app-field [label]="t('approval.user')" name="userName"><input name="approver" [ngModel]="userName()" (ngModelChange)="userName.set($event)" autocomplete="off" autocapitalize="none" dir="ltr" maxlength="30" /></app-field>
       <app-field [label]="t('login.password')" name="password"><input name="approver-password" type="password" [ngModel]="password()" (ngModelChange)="password.set($event)" autocomplete="one-time-code" dir="ltr" maxlength="128" /></app-field>
     </app-dialog>`,
@@ -24,5 +24,5 @@ export class ApprovalDialog {
   readonly ask = inject<ApprovalAsk>(DIALOG_DATA);
   readonly userName = signal('');
   readonly password = signal('');
-  readonly save = async () => (await this.api.post<{ token: string }>('approvals', { ...this.ask, userName: this.userName().trim(), password: this.password() })).token;
+  readonly save = async () => (await this.api.post<{ token: string }>('approvals', { action: this.ask.action, billId: this.ask.billId, order: this.ask.order, userName: this.userName().trim(), password: this.password() })).token;
 }

@@ -6,6 +6,8 @@ namespace Khayaal.Tests;
 
 public class SalesTests(AppFixture app) : IClassFixture<AppFixture>
 {
+    private Task<int> Number(int bill) => app.Db(db => db.Bills.Where(b => b.Id == bill).Select(b => b.Number).SingleAsync());
+
     [Fact]
     public async Task A_sale_takes_stock_and_keeps_its_own_names_and_prices()
     {
@@ -81,7 +83,7 @@ public class SalesTests(AppFixture app) : IClassFixture<AppFixture>
         var waste = await app.Db(db => db.StockMovements.Where(m => m.BillId == bill && m.Type == StockMovementType.Waste).SumAsync(m => m.Change));
         Assert.Equal(prepared ? -2 : 0, waste);
         Assert.Empty((await manager.Get($"reports/best-sales?search={Uri.EscapeDataString((string)recipe["item"]!)}")).Items);
-        var listed = (await manager.Get($"bills?search={bill}")).Body!;
+        var listed = (await manager.Get($"bills?search={await Number(bill)}")).Body!;
         Assert.True((bool)listed["page"]!["items"]![0]!["isVoided"]!);
         Assert.Empty(listed["totals"]!.AsArray());
     }

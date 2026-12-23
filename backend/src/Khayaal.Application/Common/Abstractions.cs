@@ -39,6 +39,11 @@ public interface IAppDb
     /// <summary>Makes the save fail if the record changed since the client read this version.</summary>
     void ExpectVersion(Entity entity, byte[] version);
 
+    /// <summary>
+    /// The next number of a <see cref="NumberCounter"/>. Only inside a transaction: if the work fails the number goes back, so none is skipped.
+    /// </summary>
+    Task<int> NextNumberAsync(string key, CancellationToken ct = default);
+
     /// <summary>Runs work in one transaction while holding a named database lock. A failed result rolls everything back.</summary>
     Task<Result<T>> LockedAsync<T>(string lockName, Func<Task<Result<T>>> work, CancellationToken ct = default);
 }

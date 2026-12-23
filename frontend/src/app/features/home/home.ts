@@ -121,12 +121,12 @@ export class HomePage {
     const draft = this.order.draft();
     let retry: typeof extra | null = null;
     try {
-      const id = await this.api.post<number>('bills', {
+      const { id, number } = await this.api.post<{ id: number; number: number }>('bills', {
         order: draft, expectedTotal: this.order.total(), paymentMethod: this.method(), cashReceived: this.method() === 'Cash' ? this.cash() : null, overrideStock: false, ...extra,
       });
       this.reset();
-      this.toasts.show('order.saved', 'good', { id });
-      if (print) void this.dialogs.open(ReceiptDialog, { id, print: true });
+      this.toasts.show('order.saved', 'good', { id: number });
+      if (print) void this.dialogs.open(ReceiptDialog, { id, number, print: true });
     } catch (e) {
       if (!(e instanceof ApiError)) throw e;
       retry = await this.explain(e, draft);
@@ -142,7 +142,7 @@ export class HomePage {
         const token = await this.dialogs.open<string>(ApprovalDialog, { action: 'Bills.StockOverride', order: draft });
         return token ? { approvalToken: token } : null;
       case 'order.already_saved':
-        if (await this.dialogs.confirm({ title: 'order.already.title', message: 'order.already.message', args: { id: (e.data as { id: number }).id }, action: 'order.already.action' })) this.reset();
+        if (await this.dialogs.confirm({ title: 'order.already.title', message: 'order.already.message', args: { id: (e.data as { number: number }).number }, action: 'order.already.action' })) this.reset();
         else this.order.renewKey();
         return null;
       case 'order.key_used': this.order.renewKey(); break;

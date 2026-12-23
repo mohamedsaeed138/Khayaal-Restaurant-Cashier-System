@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223204951_Initial";
+    public override string LastMigrationId => "20261223214307_BillNumbers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -231,6 +231,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("LastUpdatedById")
                     .HasColumnType("int");
 
+                b.Property<int>("Number")
+                    .HasColumnType("int");
+
                 b.Property<string>("PaymentMethod")
                     .IsRequired()
                     .HasMaxLength(10)
@@ -270,6 +273,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CreatedAtUtc");
 
                 b.HasIndex("IdempotencyKey")
+                    .IsUnique();
+
+                b.HasIndex("Number")
                     .IsUnique();
 
                 b.HasIndex("CreatedById", "CreatedAtUtc");
@@ -581,6 +587,20 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("[IsDeleted] = 0");
 
                 b.ToTable("MenuItems");
+            });
+
+        modelBuilder.Entity("Khayaal.Domain.NumberCounter", b =>
+            {
+                b.Property<string>("Key")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<int>("LastValue")
+                    .HasColumnType("int");
+
+                b.HasKey("Key");
+
+                b.ToTable("NumberCounters");
             });
 
         modelBuilder.Entity("Khayaal.Domain.Purchase", b =>
