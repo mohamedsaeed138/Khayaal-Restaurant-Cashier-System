@@ -1,0 +1,54 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { FakeApi, SETTINGS, settle } from '../../testing';
+import { Api, ApiError } from './api';
+import { DEVICE, Session } from './session';
+
+const user = { id: 1, userName: 'a', fullName: 'A', role: 'Cashier', language: 'en', mustChangePassword: false, permissions: ['Bills.Create'] };
+
+describe('Session', () => {
+  let api: FakeApi, session: Session;
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({}) }));
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'login', children: [] }]), { provide: Api, useClass: FakeApi }] });
+    api = TestBed.inject(Api) as unknown as FakeApi;
+    session = TestBed.inject(Session);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function start(answer: unknown) {
+    const started = session.start();
+    await settle();
+    if (answer instanceof ApiError) api.calls[0].fail(answer); else api.calls[0].answer({ user: answer });
+    await settle();
+    api.calls[1]?.answer(SETTINGS);
+    await started;
+  }
+
+  it('allows only what the server listed', async () => {
+    await start(user);
+    expect([session.can('Bills.Create'), session.can('Users.Manage')]).toEqual([true, false]);
+  });
+
+  it('opens without a connection as the person already signed in', async () => {
+    localStorage.setItem('khayaal.session', JSON.stringify(user));
+    await start(new ApiError(0, 'offline'));
+    expect(session.user()?.fullName).toBe('A');
+  });
+
+  it('still starts when the server answers with an error', async () => {
+    await start(new ApiError(500, 'http.500'));
+    expect(session.user()).toBeNull();
+  });
+
+  it('wipes the order and menu when another person signs in, or the session ends', async () => {
+    localStorage.setItem('khayaal.session', JSON.stringify({ ...user, id: 2 }));
+    localStorage.setItem(DEVICE.order, '{}');
+    await start(user);
+    expect(localStorage.getItem(DEVICE.order)).toBeNull();
+    localStorage.setItem(DEVICE.menu, '[]');
+    api.onSignedOut();
+    expect([session.user(), localStorage.getItem(DEVICE.menu), localStorage.getItem('khayaal.session')]).toEqual([null, null, null]);
+  });
+});
