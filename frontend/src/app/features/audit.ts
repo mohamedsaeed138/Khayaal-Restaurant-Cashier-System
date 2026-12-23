@@ -5,7 +5,7 @@ import { ListState } from '../core/list-state';
 import { AuditRow } from '../core/models';
 import { LIST_UI } from '../ui';
 
-const ACTIONS = ['Create', 'Update', 'Delete', 'Restore', 'Void', 'Reverse', 'Cancel', 'Approve', 'SignIn', 'SignOut', 'SignInFailed', 'LockedOut'];
+const ACTIONS = ['Create', 'Update', 'Delete', 'Restore', 'Void', 'Reverse', 'Cancel', 'Approve', 'SignIn', 'SignOut', 'SignInFailed', 'LockedOut', 'ResetRequested'];
 const TYPES = ['Bill', 'BillLine', 'Purchase', 'MenuItem', 'RawMaterial', 'RecipeLine', 'Booking', 'DiningTable', 'User', 'RestaurantSettings', 'Approval'];
 
 @Component({

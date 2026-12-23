@@ -14,6 +14,8 @@ export class Session {
   private readonly i18n = inject(I18n);
   private readonly router = inject(Router);
   readonly user = signal<User | null>(null);
+  /** False when the server cannot send email. An owner then resets passwords by hand. */
+  readonly canEmail = signal(false);
   private readonly permissions = computed(() => new Set(this.user()?.permissions ?? []));
 
   /** Hides what the person may not use. Only a convenience: the API decides. */
@@ -30,8 +32,7 @@ export class Session {
   async start() {
     await this.i18n.use(this.i18n.saved());
     try {
-      const { user } = await this.api.get<{ user: User | null }>('auth/session');
-      await this.enter(user);
+      await this.load();
     } catch (e) {
       // Without a connection the app still opens, with what this device already knew.
       if (!(e instanceof ApiError)) throw e;
@@ -42,6 +43,11 @@ export class Session {
     }
   }
 
+  /** Asks the server again who is signed in. Without an answer, everything stays as it is. */
+  async refresh() {
+    try { await this.load(); } catch (e) { if (!(e instanceof ApiError)) throw e; }
+  }
+
   async signIn(userName: string, password: string) {
     // A fresh antiforgery token first, in case the page was open for days.
     await this.api.get('auth/session');
@@ -50,6 +56,10 @@ export class Session {
 
   async changePassword(currentPassword: string, newPassword: string) {
     await this.enter(await this.api.post<User>('auth/change-password', { currentPassword, newPassword }));
+  }
+
+  async changeEmail(newEmail: string, currentPassword: string) {
+    this.set(await this.api.put<User>('auth/email', { newEmail, currentPassword }));
   }
 
   async signOut() {
@@ -69,6 +79,12 @@ export class Session {
     const settings = await this.api.get<Settings>('settings');
     this.i18n.settings.set(settings);
     localStorage.setItem(SETTINGS, JSON.stringify(settings));
+  }
+
+  private async load() {
+    const { user, canEmail } = await this.api.get<{ user: User | null; canEmail: boolean }>('auth/session');
+    this.canEmail.set(canEmail);
+    await this.enter(user);
   }
 
   private async enter(user: User | null) {

@@ -6,7 +6,7 @@
 .chips [aria-pressed=true], .methods [aria-pressed=true] { background: var(--coral) !important; color: var(--on-coral) !important; }
 .scroll { flex: 1; min-height: 0; overflow: auto; padding: 4px 4px 20px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
-.item { position: relative; background: var(--card); border-radius: 16px; overflow: hidden; border: 2px solid transparent; }
+.item { position: relative; box-shadow: var(--lift); background: var(--card); border-radius: 16px; overflow: hidden; border: 2px solid transparent; }
 .item.in { border-color: var(--coral); }
 .ghost-card { height: 230px; animation: pulse 1.2s infinite alternate; }
 .tap { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; border: 0; background: none; text-align: start; }
@@ -15,13 +15,13 @@
 .photo { display: block; height: 130px; background: var(--input); }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
 /* The original placeholder is dark on white. Inverted and faded it stays quiet, so real photos stand out. */
-.photo img.none { filter: grayscale(1) invert(1); mix-blend-mode: screen; opacity: .3; }
+.photo img.none { filter: var(--blank-filter); mix-blend-mode: var(--blank-blend); opacity: .3; }
 .body { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; }
 .body small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.price { margin-top: auto; padding-top: 6px; color: var(--coral-light); font-weight: 700; }
+.price { margin-top: auto; padding-top: 6px; color: var(--coral-text); font-weight: 700; }
 .badge { position: absolute; inset-block-start: 8px; inset-inline-start: 8px; min-width: 32px; padding: 3px 8px; border-radius: 99px; background: var(--coral); color: var(--on-coral); font-weight: 800; text-align: center; }
 .no-recipe { position: absolute; inset-block-start: 98px; inset-inline-start: 8px; background: var(--bg); }
-.item app-actions { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; border-radius: 10px; background: #17181fcc; }
+.item app-actions { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; border-radius: 10px; background: var(--float); }
 .item app-actions:empty { display: none; }
 
 .order { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
@@ -29,7 +29,7 @@
 .order h2 { flex: 1; }
 .small { min-height: 44px; padding: 4px 12px; font-size: .9rem; }
 .order ul { flex: 1; min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 0 12px; }
-.order li:not(.state) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; margin-bottom: 8px; padding: 10px 12px; background: var(--card); border-radius: 12px; }
+.order li:not(.state) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; margin-bottom: 8px; padding: 10px 12px; background: var(--card); border-radius: 12px; box-shadow: var(--lift); }
 .line-name { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
 .qty { display: flex; align-items: center; }
 .qty input { width: 64px; text-align: center; appearance: textfield; }
@@ -38,7 +38,7 @@
 .order footer { display: grid; gap: 10px; padding: 14px 18px 18px; border-top: 1px solid var(--line); }
 .methods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cash { display: grid; grid-template-columns: 1fr 150px; align-items: center; }
-.line { display: flex; justify-content: space-between; } .short { color: var(--coral-light); }
+.line { display: flex; justify-content: space-between; } .short { color: var(--coral-text); }
 .total { font-size: 1.35rem; }
 .pay { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
 .pay .btn { padding-inline: 10px; }

@@ -21,6 +21,12 @@ export class Toasts {
 }
 
 export const errorKey = (i18n: I18n, e: ApiError) => (i18n.has('error.' + e.code) ? 'error.' + e.code : 'error.unknown');
+/** For forms that are pages: names what is wrong with the first refused field. */
+export function formErrorKey(i18n: I18n, e: ApiError) {
+  if (e.status === 429) return 'error.http.429';
+  const code = Object.values(e.fields)[0]?.[0];
+  return code && i18n.has('invalid.' + code) ? 'invalid.' + code : errorKey(i18n, e);
+}
 
 @Component({
   selector: 'app-toasts',

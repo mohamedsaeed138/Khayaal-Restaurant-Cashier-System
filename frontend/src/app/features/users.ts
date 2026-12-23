@@ -57,7 +57,7 @@ export class UserForm {
       <div class="end"><button type="button" class="btn" (click)="edit()"><app-icon name="plus" /> {{ t('user.add') }}</button></div></div>
     <app-list [list]="list"><table>
       <thead><tr><th app-sort="name" [list]="list">{{ t('user.full_name') }}</th><th app-sort="username" [list]="list">{{ t('login.user') }}</th><th app-sort="role" [list]="list">{{ t('role') }}</th><th>{{ t('status') }}</th><th app-sort="created" [list]="list">{{ t('user.created') }}</th><th><span class="sr">{{ t('actions') }}</span></th></tr></thead>
-      <tbody>@for (u of list.items(); track u.id) { <tr [class.off]="!u.isActive"><td><b><bdi>{{ u.fullName }}</bdi></b> @if (u.id === me) { <small>{{ t('user.you') }}</small> }</td><td><bdi>{{ u.userName }}</bdi></td><td>{{ t('role.' + u.role) }}</td>
+      <tbody>@for (u of list.items(); track u.id) { <tr [class.off]="!u.isActive"><td><b><bdi>{{ u.fullName }}</bdi></b> @if (u.id === me) { <small>{{ t('user.you') }}</small> }</td><td><bdi>{{ u.userName }}</bdi> @if (u.email) { <br /><small><bdi>{{ u.email }}</bdi></small> }</td><td>{{ t('role.' + u.role) }}</td>
         <td><span class="pill" [class.good]="u.isActive" [class.bad]="!u.isActive">{{ t(u.isDeleted ? 'deleted' : u.isActive ? 'user.active' : 'user.inactive') }}</span> @if (u.isLocked) { <span class="pill warn">{{ t('user.locked') }}</span> } @if (u.mustChangePassword) { <span class="pill">{{ t('user.temp') }}</span> }</td>
         <td class="nowrap">{{ i18n.day(u.createdAtUtc) }}</td><td class="row-end"><app-actions [items]="actions(u)" [of]="u.fullName" /></td></tr> }</tbody>
     </table></app-list>`,

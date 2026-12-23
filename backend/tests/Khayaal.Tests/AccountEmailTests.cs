@@ -37,7 +37,7 @@ public class AccountEmailTests(AppFixture app) : IClassFixture<AppFixture>
     }
 
     private List<MimeMessage> Inbox(string to) =>
-        [.. Directory.GetFiles(Directory.CreateDirectory(Path.Combine(app.StorageFolder, "emails")).FullName, "*.eml").Order().Select(f => MimeMessage.Load(f)).Where(m => m.To.Mailboxes.Any(b => b.Address == to))];
+        [.. Directory.GetFiles(Directory.CreateDirectory(Path.Combine(app.StorageFolder, "emails")).FullName, "*.eml").OrderBy(File.GetCreationTimeUtc).Select(f => MimeMessage.Load(f)).Where(m => m.To.Mailboxes.Any(b => b.Address == to))];
 
     private async Task<MimeMessage> Received(string to, string subject, int count = 1)
     {
@@ -119,7 +119,6 @@ public class AccountEmailTests(AppFixture app) : IClassFixture<AppFixture>
         var one = Parts(await Received(shared, "Confirm"));
         await second.Put("auth/email", new { newEmail = shared, currentPassword = First });
         var two = Parts(await Received(shared, "Confirm", 2));
-        if (one["user"].Equals(two["user"])) one = Parts(Inbox(shared)[0]);
         Assert.Equal(204, (await first.Post("auth/confirm-email", one)).Status);
         Assert.Equal("user.email_taken", (await second.Post("auth/confirm-email", two)).Code);
         // The old address is told that a change was asked for.

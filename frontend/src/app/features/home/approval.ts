@@ -14,7 +14,7 @@ export interface ApprovalAsk { action: 'Bills.Void' | 'Bills.StockOverride'; bil
   template: `
     <app-dialog [heading]="t('approval.title')" [action]="t('approval.action')" [save]="save" [blocked]="!userName().trim() || !password()">
       <p>{{ t(ask.action === 'Bills.Void' ? 'approval.void' : 'approval.stock', { id: ask.billNumber ?? '' }) }}</p>
-      <app-field [label]="t('approval.user')" name="userName"><input name="approver" [ngModel]="userName()" (ngModelChange)="userName.set($event)" autocomplete="off" autocapitalize="none" dir="ltr" maxlength="30" /></app-field>
+      <app-field [label]="t('approval.user')" name="userName"><input name="approver" [ngModel]="userName()" (ngModelChange)="userName.set($event)" autocomplete="off" autocapitalize="none" dir="ltr" maxlength="256" /></app-field>
       <app-field [label]="t('login.password')" name="password"><input name="approver-password" type="password" [ngModel]="password()" (ngModelChange)="password.set($event)" autocomplete="one-time-code" dir="ltr" maxlength="128" /></app-field>
     </app-dialog>`,
 })

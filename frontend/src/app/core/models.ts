@@ -1,5 +1,5 @@
 export type Role = 'Owner' | 'Manager' | 'Cashier';
-export interface Session { id: number; userName: string; fullName: string; role: Role; language: Lang; mustChangePassword: boolean; permissions: string[] }
+export interface Session { id: number; userName: string; fullName: string; role: Role; language: Lang; mustChangePassword: boolean; permissions: string[]; email: string | null; pendingEmail: string | null }
 export type Lang = 'en' | 'ar';
 export interface Paged<T> { items: T[]; totalCount: number; page: number; pageSize: number }
 export interface MoneyTotal { currencyCode: string; total: number; count: number }
@@ -20,7 +20,7 @@ export interface DiningTable { id: number; number: number; isDeleted: boolean }
 export interface Booking { id: number; tableId: number; tableNumber: number; customerName: string; startUtc: string; endUtc: string; notes: string | null; isCancelled: boolean; version: string }
 export interface BestSale { menuItemId: number; item: string; category: string; quantity: number; total: number; firstSaleUtc: string; lastSaleUtc: string; isDeleted: boolean }
 export interface BestSalesReport { page: Paged<BestSale>; currencyCode: string; totalQuantity: number; total: number; currencies: string[] }
-export interface User { id: number; userName: string; fullName: string; role: Role; isActive: boolean; isLocked: boolean; mustChangePassword: boolean; createdAtUtc: string; isDeleted: boolean }
+export interface User { id: number; userName: string; fullName: string; email: string | null; role: Role; isActive: boolean; isLocked: boolean; mustChangePassword: boolean; createdAtUtc: string; isDeleted: boolean }
 export interface AuditRow { id: number; atUtc: string; userName: string | null; approvedBy: string | null; action: string; entityType: string; entityId: string | null; billNumber: number | null; traceId: string | null; ipAddress: string | null; details: { field: string; oldValue: string | null; newValue: string | null }[] }
 export interface LogRow { atUtc: string; level: string; message: string; exception: string | null; traceId: string | null; user: string | null; source: string | null; properties: Record<string, string> }
 export interface OrderDraft { idempotencyKey: string; lines: { menuItemId: number; quantity: number }[] }

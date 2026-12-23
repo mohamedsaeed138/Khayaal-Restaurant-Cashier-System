@@ -4,7 +4,7 @@ import { FakeApi, SETTINGS, settle } from '../../testing';
 import { Api, ApiError } from './api';
 import { DEVICE, Session } from './session';
 
-const user = { id: 1, userName: 'a', fullName: 'A', role: 'Cashier', language: 'en', mustChangePassword: false, permissions: ['Bills.Create'] };
+const user = { id: 1, userName: 'a', fullName: 'A', role: 'Cashier', language: 'en', mustChangePassword: false, permissions: ['Bills.Create'], email: null, pendingEmail: null };
 
 describe('Session', () => {
   let api: FakeApi, session: Session;
@@ -20,7 +20,7 @@ describe('Session', () => {
   async function start(answer: unknown) {
     const started = session.start();
     await settle();
-    if (answer instanceof ApiError) api.calls[0].fail(answer); else api.calls[0].answer({ user: answer });
+    if (answer instanceof ApiError) api.calls[0].fail(answer); else api.calls[0].answer({ user: answer, canEmail: true });
     await settle();
     api.calls[1]?.answer(SETTINGS);
     await started;
@@ -35,6 +35,22 @@ describe('Session', () => {
     localStorage.setItem('khayaal.session', JSON.stringify(user));
     await start(new ApiError(0, 'offline'));
     expect(session.user()?.fullName).toBe('A');
+  });
+
+  it('keeps the theme when the person signs out, because it belongs to the device', async () => {
+    localStorage.setItem('khayaal.theme', 'light');
+    await start(user);
+    api.onSignedOut();
+    expect(localStorage.getItem('khayaal.theme')).toBe('light');
+  });
+
+  it('stays signed in when asking again fails', async () => {
+    await start(user);
+    const asked = session.refresh();
+    await settle();
+    api.calls.at(-1)!.fail(new ApiError(0, 'offline'));
+    await asked;
+    expect([session.user()?.id, session.canEmail()]).toEqual([1, true]);
   });
 
   it('still starts when the server answers with an error', async () => {

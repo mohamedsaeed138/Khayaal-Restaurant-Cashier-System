@@ -8,6 +8,9 @@ const page = (path: string, name: string, permission: string, load: NonNullable<
 export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./features/login').then((m) => m.LoginPage) },
   { path: 'password', loadComponent: () => import('./features/login').then((m) => m.PasswordPage) },
+  { path: 'forgot-password', loadComponent: () => import('./features/email-links').then((m) => m.ForgotPage) },
+  { path: 'reset-password', loadComponent: () => import('./features/email-links').then((m) => m.ResetPage) },
+  { path: 'confirm-email', loadComponent: () => import('./features/email-links').then((m) => m.ConfirmEmailPage) },
   {
     path: '', canActivate: [signedIn], loadComponent: () => import('./shell/shell').then((m) => m.Shell),
     children: [
@@ -19,6 +22,7 @@ export const routes: Routes = [
       page('purchases', 'purchases', 'Purchases.Manage', () => import('./features/purchases').then((m) => m.PurchasesPage)),
       page('best-sales', 'best', 'Reports.View', () => import('./features/best-sales').then((m) => m.BestSalesPage)),
       page('credits', 'credits', 'Account.Own', () => import('./features/credits').then((m) => m.CreditsPage)),
+      page('account', 'account', 'Account.Own', () => import('./features/account').then((m) => m.AccountPage)),
       page('users', 'users', 'Users.Manage', () => import('./features/users').then((m) => m.UsersPage)),
       page('audit', 'audit', 'Audit.View', () => import('./features/audit').then((m) => m.AuditPage)),
       page('logs', 'logs', 'Logs.View', () => import('./features/logs').then((m) => m.LogsPage)),
