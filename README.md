@@ -52,7 +52,7 @@ It began as a Windows desktop app for a college databases course. This version i
 You need the [.NET 11 SDK](https://dotnet.microsoft.com/download), [Node.js 26](https://nodejs.org) and SQL Server LocalDB, which comes with Visual Studio. For another SQL Server, change the connection string in `backend/src/Khayaal.Api/appsettings.Development.json`.
 
 ```sh
-git clone https://github.com/mohamedsaeed138/Khayaal-Restaurant-Cashier-System.git
+git clone -b agentic-dev https://github.com/mohamedsaeed138/Khayaal-Restaurant-Cashier-System.git
 cd Khayaal-Restaurant-Cashier-System/frontend
 npm ci
 npm run build
