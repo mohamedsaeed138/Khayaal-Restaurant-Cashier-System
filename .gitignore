@@ -360,3 +360,11 @@ FodyWeavers.xsd
 
 .vscode/
 .idea/
+
+# Local-only project notes and runtime files
+project-notes/
+logs/
+.angular/
+frontend/dist/
+test-results/
+playwright-report/
