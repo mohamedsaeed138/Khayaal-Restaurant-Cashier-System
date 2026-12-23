@@ -4,11 +4,13 @@ using Khayaal.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Khayaal.Infrastructure.Persistence;
 
-public sealed class Seeder(AppDbContext db, UserManager<ApplicationUser> users, HttpCurrentUser current, IConfiguration config, ILogger<Seeder> logger)
+public sealed class Seeder(AppDbContext db, UserManager<ApplicationUser> users, HttpCurrentUser current, IConfiguration config,
+    IHostEnvironment host, IImageProcessor images, IMenuPhotoStorage photos, ILogger<Seeder> logger)
 {
     /// <summary>Development-only sign-ins, shown in the README. Never created in production.</summary>
     public const string SamplePassword = "Khayaal-Demo-1";
@@ -61,7 +63,7 @@ public sealed class Seeder(AppDbContext db, UserManager<ApplicationUser> users, 
             tea = Raw("Tea Leaves", "Dry Goods", "kg", 2, 0.5m), coffee = Raw("Coffee Beans", "Dry Goods", "kg", 1.2m, 1.5m), milk = Raw("Milk", "Dairy", "litre", 20, 5),
             beef = Raw("Beef Patty", "Meat", "piece", 30, 10), bun = Raw("Burger Bun", "Bakery", "piece", 30, 10), potato = Raw("Potatoes", "Vegetables", "kg", 25, 5);
 
-        Item("Lemon Juice", "Cold Drinks", 35, "Fresh lemon with mint", (lemon, 0.25m), (sugar, 0.03m));
+        Item("Lemon Juice", "Cold Drinks", 35, "Freshly squeezed lemon", (lemon, 0.25m), (sugar, 0.03m));
         Item("Iced Latte", "Cold Drinks", 65, "Double shot over ice", (coffee, 0.018m), (milk, 0.2m));
         Item("Water Bottle", "Cold Drinks", 10, "Large bottle");
         Item("Tea", "Hot Drinks", 20, "Black tea with mint", (tea, 0.003m), (sugar, 0.01m));
@@ -75,7 +77,20 @@ public sealed class Seeder(AppDbContext db, UserManager<ApplicationUser> users, 
 
         for (var n = 1; n <= 8; n++) db.Tables.Add(new DiningTable { Number = n });
         await db.SaveChangesAsync(ct);
+        await SamplePhotosAsync(ct);
         logger.LogInformation("Sample data created");
+    }
+
+    /// <summary>Stores each sample photo the way an upload is stored. An item whose photo is missing keeps the placeholder.</summary>
+    private async Task SamplePhotosAsync(CancellationToken ct)
+    {
+        foreach (var item in await db.MenuItems.ToListAsync(ct))
+        {
+            var file = Path.Combine(host.ContentRootPath, "SamplePhotos", item.Name.ToLowerInvariant().Replace(' ', '-') + ".webp");
+            if (File.Exists(file) && images.Process(await File.ReadAllBytesAsync(file, ct)) is { } webp) item.PhotoName = await photos.SaveAsync(item.Id, webp, ct);
+            else logger.LogWarning("There is no usable sample photo at {File}", file);
+        }
+        await db.SaveChangesAsync(ct);
     }
 
     private static void Check(IdentityResult result)

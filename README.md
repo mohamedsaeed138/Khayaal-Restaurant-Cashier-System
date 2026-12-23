@@ -62,7 +62,7 @@ cd ../backend/src/Khayaal.Api
 dotnet run
 ```
 
-Open <http://localhost:5080>. The database and sample data are created on the first start. Sample sign-ins, which exist in development only, are `owner`, `manager` and `cashier`, all with the password `Khayaal-Demo-1`.
+Open <http://localhost:5080>. The database and sample data, with photos, are created on the first start. Sample sign-ins, which exist in development only, are `owner`, `manager` and `cashier`, all with the password `Khayaal-Demo-1`.
 
 No real email is sent in development. Each message is saved as an `.eml` file in `backend/src/Khayaal.Api/App_Data/emails`; open it to follow its link.
 
@@ -107,6 +107,8 @@ frontend/src/app                    core, shared ui, shell, and one file or fold
 ```
 
 ## Screenshots
+
+The food photos come from Wikimedia Commons: [authors and licences](backend/src/Khayaal.Api/SamplePhotos/CREDITS.md).
 
 | | |
 |---|---|

@@ -52,6 +52,20 @@ public class PhotoTests(AppFixture app) : IClassFixture<AppFixture>
     }
 
     [Fact]
+    public async Task Every_sample_item_has_a_photo()
+    {
+        var cashier = await app.SignIn("cashier");
+        var samples = await app.Db(db => db.MenuItems.Where(i => i.Category != "Pics").Select(i => new { i.Id, i.Name, i.PhotoName }).ToListAsync());
+        Assert.Equal(11, samples.Count);
+        foreach (var item in samples)
+        {
+            Assert.True(item.PhotoName is not null, $"{item.Name} has no photo");
+            var photo = (await cashier.Get($"menu/images/{item.Id}/{item.PhotoName}")).Raw;
+            Assert.Equal("image/webp", photo.Content.Headers.ContentType?.MediaType);
+        }
+    }
+
+    [Fact]
     public async Task A_photo_whose_item_could_not_be_saved_leaves_no_file()
     {
         var manager = await app.SignIn("manager");
@@ -118,7 +132,11 @@ public class PhotoCleanupTests(AppFixture app) : IClassFixture<AppFixture>
         Assert.True(Exists(1, unused));
 
         app.Clock.Offset = TimeSpan.FromHours(25);
-        Assert.Equal(1, await cleanup.SweepAsync(default));
+        // The unused one, and the two sample photos that items 1 and 2 no longer point to.
+        Assert.Equal(3, await cleanup.SweepAsync(default));
         Assert.Equal((true, true, false), (Exists(1, used), Exists(2, archived), Exists(1, unused)));
+        var others = await app.Db(db => db.MenuItems.Where(i => i.Id > 2).Select(i => new { i.Id, i.PhotoName }).ToListAsync());
+        Assert.Equal(9, others.Count);
+        Assert.All(others, i => Assert.True(Exists(i.Id, i.PhotoName!)));
     }
 }
