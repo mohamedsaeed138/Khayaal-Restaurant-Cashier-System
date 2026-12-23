@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Khayaal.Application.Features;
 
-public sealed record MenuItemDto(int Id, string Name, string Category, decimal Price, string? Description, int? ImageId, bool HasRecipe, bool IsDeleted, byte[] Version);
+public sealed record MenuItemDto(int Id, string Name, string Category, decimal Price, string? Description, string? PhotoName, bool HasRecipe, bool IsDeleted, byte[] Version);
 public sealed record SaveMenuItem(string Name, string Category, decimal Price, string? Description, byte[]? Version);
 
 public sealed class SaveMenuItemValidator : AbstractValidator<SaveMenuItem>
@@ -18,7 +18,7 @@ public sealed class SaveMenuItemValidator : AbstractValidator<SaveMenuItem>
     }
 }
 
-public sealed class MenuService(IAppDb db, SettingsService settings, IImageProcessor images)
+public sealed class MenuService(IAppDb db, SettingsService settings, IImageProcessor images, IMenuPhotoStorage photos)
 {
     public static readonly SortMap<MenuItem> Sort = new SortMap<MenuItem>("category", false, x => x.Id)
         .Add("category", x => x.Category).Add("name", x => x.Name).Add("price", x => x.Price);
@@ -28,7 +28,7 @@ public sealed class MenuService(IAppDb db, SettingsService settings, IImageProce
         var items = db.MenuItems.AsNoTracking().DeletedOnly(q.Deleted);
         if (q.Text is { } text) items = items.Where(i => i.Name.Contains(text));
         if (q.CategoryFilter is { } category) items = items.Where(i => i.Category == category);
-        var page = await items.ToPageAsync(q, Sort, i => new MenuItemDto(i.Id, i.Name, i.Category, i.Price, i.Description, i.ImageId,
+        var page = await items.ToPageAsync(q, Sort, i => new MenuItemDto(i.Id, i.Name, i.Category, i.Price, i.Description, i.PhotoName,
             i.Recipe.Any(r => !r.IsDeleted), i.IsDeleted, i.RowVersion), ct);
         var currency = await settings.CurrencyAsync(ct);
         return page with { Items = [.. page.Items.Select(i => i with { Price = currency.Round(i.Price) })] };
@@ -36,9 +36,6 @@ public sealed class MenuService(IAppDb db, SettingsService settings, IImageProce
 
     public Task<List<string>> CategoriesAsync(CancellationToken ct) =>
         db.MenuItems.Select(i => i.Category).Distinct().OrderBy(c => c).ToListAsync(ct);
-
-    public Task<StoredImage?> ImageAsync(int imageId, CancellationToken ct) =>
-        db.Images.AsNoTracking().FirstOrDefaultAsync(i => i.Id == imageId, ct);
 
     public async Task<Result<int>> CreateAsync(SaveMenuItem r, CancellationToken ct)
     {
@@ -61,12 +58,15 @@ public sealed class MenuService(IAppDb db, SettingsService settings, IImageProce
 
     public async Task<Result> SetImageAsync(int id, byte[] upload, CancellationToken ct)
     {
-        var item = await db.MenuItems.Include(i => i.Image).FirstOrDefaultAsync(i => i.Id == id, ct);
+        var item = await db.MenuItems.FirstOrDefaultAsync(i => i.Id == id, ct);
         if (item is null) return Error.NotFound("menu");
-        if (images.Process(upload) is not { } image) return new Error("menu.bad_image");
-        if (item.Image is not null) db.Images.Remove(item.Image);
-        item.Image = new StoredImage { Data = image.Data, ContentType = image.ContentType };
-        return await db.SaveAsync(ct: ct);
+        if (images.Process(upload) is not { } webp) return new Error("menu.bad_image");
+        var old = item.PhotoName;
+        var added = item.PhotoName = await photos.SaveAsync(id, webp, ct);
+        // The old file goes only once nothing points to it. After a crash the cleanup job removes whichever is left over.
+        var saved = await db.SaveAsync(ct: ct);
+        if ((saved.Ok ? old : added) is { } unused) photos.Delete(id, unused);
+        return saved;
     }
 
     public async Task<Result> DeleteAsync(int id, CancellationToken ct)

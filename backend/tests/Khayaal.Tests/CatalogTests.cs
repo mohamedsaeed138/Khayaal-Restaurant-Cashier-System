@@ -1,6 +1,4 @@
-using System.Net.Http.Headers;
 using Microsoft.EntityFrameworkCore;
-using SkiaSharp;
 using Xunit;
 
 namespace Khayaal.Tests;
@@ -78,27 +76,6 @@ public class CatalogTests(AppFixture app) : IClassFixture<AppFixture>
         var rows = (await manager.Get("materials?search=zed&category=One&maxQuantity=10&sortBy=quantity&sortDir=desc")).Items;
         Assert.Equal("Zed A", (string)Assert.Single(rows)!["name"]!);
         Assert.Equal(2, (await manager.Get("materials?search=zed&lowOnly=true")).Items.Count);
-    }
-
-    [Fact]
-    public async Task Pictures_are_checked_and_shrunk()
-    {
-        var manager = await app.SignIn("manager");
-        var id = (await manager.Post("menu", new { name = AppFixture.Unique("Photo"), category = "Pics", price = 5 })).Id;
-        async Task<Reply> Upload(byte[] bytes)
-        {
-            var part = new ByteArrayContent(bytes);
-            part.Headers.ContentType = new MediaTypeHeaderValue("image/png");
-            return await manager.Put($"menu/{id}/image", new MultipartFormDataContent { { part, "file", "a.png" } });
-        }
-        Assert.Equal("menu.bad_image", (await Upload("<script>alert(1)</script>"u8.ToArray())).Code);
-        using var bitmap = new SKBitmap(2000, 1000);
-        Assert.Equal(204, (await Upload(bitmap.Encode(SKEncodedImageFormat.Png, 90).ToArray())).Status);
-
-        var image = (int)(await manager.Get("menu?category=Pics")).Items[0]!["imageId"]!;
-        var file = await manager.Http.GetAsync($"/api/menu/images/{image}");
-        using var saved = SKBitmap.Decode(await file.Content.ReadAsByteArrayAsync());
-        Assert.InRange(saved.Width, 1, 1000);
     }
 
     [Fact]

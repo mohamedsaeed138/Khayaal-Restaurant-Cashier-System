@@ -8,7 +8,7 @@ public sealed class ImageProcessor : IImageProcessor
     private const int MaxSide = 640;
     private const long MaxPixels = 40_000_000;
 
-    public (byte[] Data, string ContentType)? Process(byte[] upload)
+    public byte[]? Process(byte[] upload)
     {
         using var data = SKData.CreateCopy(upload);
         using var codec = SKCodec.Create(data);
@@ -23,7 +23,7 @@ public sealed class ImageProcessor : IImageProcessor
             new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
         using var image = SKImage.FromBitmap(small);
         using var webp = image.Encode(SKEncodedImageFormat.Webp, 82);
-        return (webp.ToArray(), "image/webp");
+        return webp.ToArray();
     }
 
     // Phone photos are often stored sideways with a rotation note, which re-encoding would lose.

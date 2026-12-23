@@ -6,6 +6,7 @@ using Khayaal.Application;
 using Khayaal.Infrastructure;
 using Khayaal.Infrastructure.Identity;
 using Khayaal.Infrastructure.Persistence;
+using Khayaal.Infrastructure.Storage;
 using Microsoft.AspNetCore.Antiforgery;
 using Serilog;
 using Serilog.Events;
@@ -15,6 +16,7 @@ var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 var development = builder.Environment.IsDevelopment();
 var logFolder = Path.GetFullPath(config["Logs:Folder"] ?? "logs", builder.Environment.ContentRootPath);
+var storageFolder = Path.GetFullPath(config["FileStorage:RootPath"] is { Length: > 0 } root ? root : "App_Data", builder.Environment.ContentRootPath);
 
 builder.Services.AddSerilog((_, log) =>
 {
@@ -36,7 +38,7 @@ builder.Services.AddSerilog((_, log) =>
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(config.GetConnectionString("Khayaal") is { Length: > 0 } cs ? cs
-    : throw new InvalidOperationException("Set ConnectionStrings:Khayaal."), logFolder);
+    : throw new InvalidOperationException("Set ConnectionStrings:Khayaal."), logFolder, storageFolder);
 builder.Services.AddCookieAuth(development);
 builder.Services.AddAntiforgery(o =>
 {
@@ -122,6 +124,7 @@ app.MapHealthChecks("/health").AllowAnonymous();
 if (development) app.MapOpenApi().AllowAnonymous();
 app.MapFallbackToFile("index.html", staticFiles).AllowAnonymous();
 
+app.Services.GetRequiredService<StorageRoot>().Prepare();
 await using (var scope = app.Services.CreateAsyncScope())
     await scope.ServiceProvider.GetRequiredService<Seeder>().RunAsync(samples: development);
 

@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223214307_BillNumbers";
+    public override string LastMigrationId => "20261223214521_PhotosOnDisk";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -549,9 +549,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("nvarchar(200)");
 
-                b.Property<int?>("ImageId")
-                    .HasColumnType("int");
-
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("bit");
 
@@ -563,6 +560,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Name")
                     .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("PhotoName")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
@@ -579,8 +580,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("Category");
-
-                b.HasIndex("ImageId");
 
                 b.HasIndex("Name")
                     .IsUnique()
@@ -941,55 +940,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("StockMovements");
             });
 
-        modelBuilder.Entity("Khayaal.Domain.StoredImage", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("int");
-
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
-
-                b.Property<string>("ContentType")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
-
-                b.Property<DateTime>("CreatedAtUtc")
-                    .HasColumnType("datetime2");
-
-                b.Property<int?>("CreatedById")
-                    .HasColumnType("int");
-
-                b.Property<byte[]>("Data")
-                    .IsRequired()
-                    .HasColumnType("varbinary(max)");
-
-                b.Property<DateTime?>("DeletedAtUtc")
-                    .HasColumnType("datetime2");
-
-                b.Property<int?>("DeletedById")
-                    .HasColumnType("int");
-
-                b.Property<bool>("IsDeleted")
-                    .HasColumnType("bit");
-
-                b.Property<DateTime?>("LastUpdatedAtUtc")
-                    .HasColumnType("datetime2");
-
-                b.Property<int?>("LastUpdatedById")
-                    .HasColumnType("int");
-
-                b.Property<byte[]>("RowVersion")
-                    .IsConcurrencyToken()
-                    .IsRequired()
-                    .ValueGeneratedOnAddOrUpdate()
-                    .HasColumnType("rowversion");
-
-                b.HasKey("Id");
-
-                b.ToTable("Images");
-            });
-
         modelBuilder.Entity("Khayaal.Infrastructure.Identity.ApplicationUser", b =>
             {
                 var id = b.Property<int>("Id")
@@ -1218,16 +1168,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Table");
-            });
-
-        modelBuilder.Entity("Khayaal.Domain.MenuItem", b =>
-            {
-                b.HasOne("Khayaal.Domain.StoredImage", "Image")
-                    .WithMany()
-                    .HasForeignKey("ImageId")
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                b.Navigation("Image");
             });
 
         modelBuilder.Entity("Khayaal.Domain.Purchase", b =>

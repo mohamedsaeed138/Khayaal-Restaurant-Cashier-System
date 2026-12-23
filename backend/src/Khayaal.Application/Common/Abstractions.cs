@@ -18,7 +18,6 @@ public interface ICurrentUser
 public interface IAppDb
 {
     DbSet<MenuItem> MenuItems { get; }
-    DbSet<StoredImage> Images { get; }
     DbSet<RecipeLine> RecipeLines { get; }
     DbSet<RawMaterial> RawMaterials { get; }
     DbSet<StockMovement> StockMovements { get; }
@@ -70,10 +69,18 @@ public static class QueryFilters
         deleted == true ? query.WithDeleted().Where(e => e.IsDeleted) : query;
 }
 
+/// <summary>Keeps menu photos outside the database. The names it gives are safe to store and to put in a URL.</summary>
+public interface IMenuPhotoStorage
+{
+    Task<string> SaveAsync(int itemId, byte[] webp, CancellationToken ct);
+    Stream? Open(int itemId, string name);
+    void Delete(int itemId, string name);
+}
+
 public interface IImageProcessor
 {
-    /// <summary>Checks that the bytes really are an image, shrinks it and strips metadata. Null when it is not acceptable.</summary>
-    (byte[] Data, string ContentType)? Process(byte[] upload);
+    /// <summary>Checks that the bytes really are an image, shrinks it, strips metadata and gives WebP. Null when it is not acceptable.</summary>
+    byte[]? Process(byte[] upload);
 }
 
 public interface IApprovals

@@ -25,7 +25,7 @@ public class AccessTests(AppFixture app) : IClassFixture<AppFixture>
         O   POST users/{id}/restore
         OMC GET menu
         OMC GET menu/categories
-        OMC GET menu/images/{id}
+        OMC GET menu/images/{id}/{name}
         OM  POST menu
         OM  PUT menu/{id}
         OM  PUT menu/{id}/image

@@ -7,7 +7,7 @@ export interface PagedWithTotals<T> { page: Paged<T>; totals: MoneyTotal[] }
 export interface Currency { code: string; symbol: string; symbolAr: string; decimals: number }
 export interface Settings { currency: Currency; currencies: Currency[] }
 
-export interface MenuItem { id: number; name: string; category: string; price: number; description: string | null; imageId: number | null; hasRecipe: boolean; isDeleted: boolean; version: string }
+export interface MenuItem { id: number; name: string; category: string; price: number; description: string | null; photoName: string | null; hasRecipe: boolean; isDeleted: boolean; version: string }
 export interface Material { id: number; name: string; category: string; unit: string; quantity: number; lowStockThreshold: number; isLow: boolean; isDeleted: boolean }
 export interface Movement { id: number; atUtc: string; material: string; unit: string; type: string; change: number; balanceAfter: number; reason: string | null; billNumber: number | null; purchaseId: number | null; userName: string | null }
 export interface Recipe { id: number; menuItemId: number; item: string; rawMaterialId: number; material: string; unit: string; quantityNeeded: number; isDeleted: boolean }

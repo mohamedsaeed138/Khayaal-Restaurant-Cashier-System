@@ -364,6 +364,7 @@ FodyWeavers.xsd
 # Local-only project notes and runtime files
 project-notes/
 logs/
+App_Data/
 .angular/
 frontend/dist/
 test-results/

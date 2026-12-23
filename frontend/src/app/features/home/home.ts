@@ -13,7 +13,7 @@ import { Action } from '../../ui/list';
 import { Toasts } from '../../ui/toasts';
 import { ReceiptDialog } from '../receipt';
 import { ApprovalDialog } from './approval';
-import { ItemForm } from './item-form';
+import { ItemForm, photoUrl } from './item-form';
 import { Order } from './order';
 
 @Component({
@@ -92,7 +92,7 @@ export class HomePage {
   }
 
   async showDeleted(on: boolean) { this.deleted.set(on ? await loadAll<MenuItem>(this.api, 'menu', { deleted: true }) : null); }
-  image(item: MenuItem) { return item.imageId ? `/api/menu/images/${item.imageId}` : 'brand/item-placeholder.webp'; }
+  readonly image = photoUrl;
 
   actions(item: MenuItem): Action[] {
     const manage = this.can('Menu.Manage') && !item.isDeleted;

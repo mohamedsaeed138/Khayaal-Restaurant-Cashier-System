@@ -3,6 +3,7 @@ using Khayaal.Application.Features;
 using Khayaal.Infrastructure.Identity;
 using Khayaal.Infrastructure.Persistence;
 using Khayaal.Infrastructure.Services;
+using Khayaal.Infrastructure.Storage;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +12,7 @@ namespace Khayaal.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString, string logFolder)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString, string logFolder, string storageFolder)
     {
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<SlowQueryInterceptor>();
@@ -34,6 +35,8 @@ public static class DependencyInjection
         services.AddScoped<SecurityAudit>().AddScoped<CredentialChecker>().AddScoped<Seeder>();
         services.AddScoped<IAuthService, AuthService>().AddScoped<IUserService, UserService>().AddScoped<IApprovals, ApprovalService>();
         services.AddSingleton<IImageProcessor, ImageProcessor>().AddSingleton<IExcelExporter, ExcelExporter>();
+        services.AddSingleton(new StorageRoot(storageFolder)).AddSingleton<IMenuPhotoStorage, MenuPhotoStorage>();
+        services.AddSingleton<UnusedPhotoCleanup>().AddHostedService(sp => sp.GetRequiredService<UnusedPhotoCleanup>());
         services.AddSingleton(new LogFolder(logFolder)).AddSingleton<ILogReader, LogReader>();
         return services;
     }

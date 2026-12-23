@@ -5,12 +5,15 @@ import { I18n } from '../../core/i18n';
 import { MenuItem } from '../../core/models';
 import { FORM_UI } from '../../ui';
 
+/** The item's photo, or the original placeholder. */
+export function photoUrl(item?: MenuItem) { return item?.photoName ? `/api/menu/images/${item.id}/${item.photoName}` : 'brand/item-placeholder.webp'; }
+
 @Component({
   selector: 'app-item-form',
   imports: [FORM_UI],
   template: `
     <app-dialog [heading]="t(data.item ? 'menu.edit' : 'menu.add')" [save]="save" [blocked]="!name().trim() || !category().trim() || !(price()! > 0)">
-      <div class="photo"><img [src]="preview() || (data.item?.imageId ? '/api/menu/images/' + data.item!.imageId : 'brand/item-placeholder.webp')" alt="" width="120" height="120" />
+      <div class="photo"><img [src]="preview() || photo" alt="" width="120" height="120" />
         <app-field [label]="t('menu.photo')" [optional]="true" [hint]="t('menu.photo.hint')"><input type="file" accept="image/png,image/jpeg,image/webp" (change)="pick($any($event.target).files[0])" /></app-field></div>
       <app-field [label]="t('name')" name="name"><input name="name" [ngModel]="name()" (ngModelChange)="name.set($event)" maxlength="50" autocomplete="off" /></app-field>
       <div class="pair">
@@ -32,6 +35,7 @@ export class ItemForm {
   readonly category = signal(this.data.item?.category ?? '');
   readonly price = signal<number | null>(this.data.item?.price ?? null);
   readonly description = signal(this.data.item?.description ?? '');
+  readonly photo = photoUrl(this.data.item);
   readonly preview = signal('');
   private file?: File;
   private id = this.data.item?.id;

@@ -14,7 +14,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     : IdentityUserContext<ApplicationUser, int>(options), IAppDb
 {
     public DbSet<MenuItem> MenuItems => Set<MenuItem>();
-    public DbSet<StoredImage> Images => Set<StoredImage>();
     public DbSet<RecipeLine> RecipeLines => Set<RecipeLine>();
     public DbSet<RawMaterial> RawMaterials => Set<RawMaterial>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
@@ -61,9 +60,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
             e.Property(x => x.Description).HasMaxLength(200);
             e.HasIndex(x => x.Name).IsUnique().HasFilter(live);
             e.HasIndex(x => x.Category);
-            e.HasOne(x => x.Image).WithMany().HasForeignKey(x => x.ImageId);
+            e.Property(x => x.PhotoName).HasMaxLength(50);
         });
-        b.Entity<StoredImage>().Property(x => x.ContentType).HasMaxLength(50);
         b.Entity<RecipeLine>().HasIndex(x => new { x.MenuItemId, x.RawMaterialId }).IsUnique().HasFilter(live);
         b.Entity<RawMaterial>(e =>
         {

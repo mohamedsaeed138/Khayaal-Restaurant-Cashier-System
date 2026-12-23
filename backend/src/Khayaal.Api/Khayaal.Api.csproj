@@ -8,6 +8,8 @@
     <PackageReference Include="Serilog.AspNetCore" />
     <PackageReference Include="Serilog.Formatting.Compact" />
   </ItemGroup>
+  <!-- Logs and stored files belong to this computer. Without this, the SDK publishes every .json it finds. -->
+  <ItemGroup><Content Remove="logs/**;App_Data/**" /></ItemGroup>
   <!-- Ships the built Angular app with the API: run "npm run build" in frontend first. -->
   <Target Name="IncludeFrontend" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>

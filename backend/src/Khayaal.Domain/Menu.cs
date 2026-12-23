@@ -6,15 +6,9 @@ public sealed class MenuItem : Entity
     public required string Category { get; set; }
     public decimal Price { get; set; }
     public string? Description { get; set; }
-    public int? ImageId { get; set; }
-    public StoredImage? Image { get; set; }
+    /// <summary>The stored file name of the photo. The file itself is in the storage folder.</summary>
+    public string? PhotoName { get; set; }
     public List<RecipeLine> Recipe { get; } = [];
-}
-
-public sealed class StoredImage : Entity, INotAudited
-{
-    public required byte[] Data { get; set; }
-    public required string ContentType { get; set; }
 }
 
 public sealed class RecipeLine : Entity

@@ -46,11 +46,10 @@ public class BillNumberTests(AppFixture app) : IClassFixture<AppFixture>
     }
 }
 
-/// <summary>Upgrades a database that already has bills, on a database of its own.</summary>
-public class BillNumberUpgradeTests
+/// <summary>Upgrades databases that already hold data, each on a database of its own.</summary>
+public class UpgradeTests
 {
-    [Fact]
-    public async Task Existing_bills_keep_the_number_on_their_receipt()
+    private static async Task WithOldDatabase(Func<AppDbContext, IMigrator, Task> test)
     {
         var name = $"Khayaal_Test_{Guid.NewGuid():N}";
         var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer($"Server=(localdb)\\MSSQLLocalDB;Database={name};Trusted_Connection=True;TrustServerCertificate=True").Options;
@@ -59,17 +58,35 @@ public class BillNumberUpgradeTests
         {
             var migrator = db.GetService<IMigrator>();
             await migrator.MigrateAsync("Initial", TestContext.Current.CancellationToken);
-            foreach (var id in new[] { 3, 1007 })
-                await db.Database.ExecuteSqlAsync($"""
-                    SET IDENTITY_INSERT Bills ON;
-                    INSERT INTO Bills (Id, IdempotencyKey, CashierName, CurrencyCode, Total, PaymentMethod, IsVoided, CreatedAtUtc, IsDeleted)
-                    VALUES ({id}, NEWID(), 'A', 'EGP', 1, 'Cash', 0, SYSUTCDATETIME(), 0);
-                    """);
-            await migrator.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
-            Assert.Equal([3, 1007], await db.Database.SqlQuery<int>($"SELECT Number AS [Value] FROM Bills").ToListAsync());
-            await using var tx = await db.Database.BeginTransactionAsync();
-            Assert.Equal(1008, await db.NextNumberAsync("Bill"));
+            await test(db, migrator);
         }
         finally { await db.Database.EnsureDeletedAsync(); }
     }
+
+    [Fact]
+    public Task Photos_still_in_the_database_stop_the_upgrade_instead_of_being_lost() => WithOldDatabase(async (db, migrator) =>
+    {
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO Images (Data, ContentType, CreatedAtUtc, IsDeleted) VALUES (0x01, 'image/webp', SYSUTCDATETIME(), 0);
+            INSERT INTO MenuItems (Name, Category, Price, ImageId, CreatedAtUtc, IsDeleted) VALUES ('A', 'B', 1, SCOPE_IDENTITY(), SYSUTCDATETIME(), 0);
+            """);
+        var refused = await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() => migrator.MigrateAsync());
+        Assert.Contains("photos inside the database", refused.Message);
+        Assert.Equal([1], await db.Database.SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM Images").ToListAsync());
+    });
+
+    [Fact]
+    public Task Existing_bills_keep_the_number_on_their_receipt() => WithOldDatabase(async (db, migrator) =>
+    {
+        foreach (var id in new[] { 3, 1007 })
+            await db.Database.ExecuteSqlAsync($"""
+                SET IDENTITY_INSERT Bills ON;
+                INSERT INTO Bills (Id, IdempotencyKey, CashierName, CurrencyCode, Total, PaymentMethod, IsVoided, CreatedAtUtc, IsDeleted)
+                VALUES ({id}, NEWID(), 'A', 'EGP', 1, 'Cash', 0, SYSUTCDATETIME(), 0);
+                """);
+        await migrator.MigrateAsync(cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal([3, 1007], await db.Database.SqlQuery<int>($"SELECT Number AS [Value] FROM Bills").ToListAsync());
+        await using var tx = await db.Database.BeginTransactionAsync();
+        Assert.Equal(1008, await db.NextNumberAsync("Bill"));
+    });
 }

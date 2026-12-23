@@ -24,6 +24,7 @@ public class AppFixture : WebApplicationFactory<Program>, IAsyncLifetime
     private readonly string _name = $"Khayaal_Test_{Guid.NewGuid():N}";
     public TestClock Clock { get; } = new();
     public string LogFolder => Path.Combine(Path.GetTempPath(), _name);
+    public string StorageFolder => Path.Combine(Path.GetTempPath(), _name + "_files");
     protected virtual int SignInsPerMinute => 10_000;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -31,6 +32,7 @@ public class AppFixture : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Khayaal", $"Server=(localdb)\\MSSQLLocalDB;Database={_name};Trusted_Connection=True;TrustServerCertificate=True");
         builder.UseSetting("Logs:Folder", LogFolder);
+        builder.UseSetting("FileStorage:RootPath", StorageFolder);
         builder.UseSetting("RateLimits:SignInsPerMinute", $"{SignInsPerMinute}");
         builder.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(Clock));
     }
@@ -46,11 +48,12 @@ public class AppFixture : WebApplicationFactory<Program>, IAsyncLifetime
         await Db(db => db.Database.EnsureDeletedAsync());
         await base.DisposeAsync();
         // Windows may hold a just-closed file for a moment.
-        for (var attempt = 1; Directory.Exists(LogFolder); attempt++)
-        {
-            try { Directory.Delete(LogFolder, true); }
-            catch (IOException) when (attempt < 20) { await Task.Delay(100); }
-        }
+        foreach (var folder in new[] { LogFolder, StorageFolder })
+            for (var attempt = 1; Directory.Exists(folder); attempt++)
+            {
+                try { Directory.Delete(folder, true); }
+                catch (IOException) when (attempt < 20) { await Task.Delay(100); }
+            }
         GC.SuppressFinalize(this);
     }
 

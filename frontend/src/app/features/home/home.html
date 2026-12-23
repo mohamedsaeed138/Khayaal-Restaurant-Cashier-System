@@ -21,7 +21,7 @@
           @for (item of shown(); track item.id) {
             <article class="item" [class.in]="order.quantity(item.id)">
               <button type="button" class="tap" [disabled]="item.isDeleted" (click)="order.add(item.id)" [attr.aria-label]="t('order.add', { name: item.name }) + ', ' + i18n.money(item.price)">
-                <span class="photo"><img [src]="image(item)" [class.none]="!item.imageId" alt="" loading="lazy" width="200" height="130" /></span>
+                <span class="photo"><img [src]="image(item)" [class.none]="!item.photoName" alt="" loading="lazy" width="200" height="130" /></span>
                 <span class="body"><b><bdi>{{ item.name }}</bdi></b>
                   @if (item.description) { <small><bdi>{{ item.description }}</bdi></small> }
                   <span class="price">{{ i18n.money(item.price) }}</span></span>
