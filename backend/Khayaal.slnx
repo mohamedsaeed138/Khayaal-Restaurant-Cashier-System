@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Khayaal.Domain/Khayaal.Domain.csproj" />
+    <Project Path="src/Khayaal.Application/Khayaal.Application.csproj" />
+    <Project Path="src/Khayaal.Infrastructure/Khayaal.Infrastructure.csproj" />
+    <Project Path="src/Khayaal.Api/Khayaal.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Khayaal.Tests/Khayaal.Tests.csproj" />
+  </Folder>
+</Solution>
