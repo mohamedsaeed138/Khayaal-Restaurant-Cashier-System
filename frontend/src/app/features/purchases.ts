@@ -47,6 +47,7 @@ export class PurchaseForm {
       <app-search [list]="list" />
       <app-pick [list]="list" key="category" [label]="t('category')" [options]="categories()" />
       <app-period [list]="list" />
+      <app-clear [list]="list" />
       <div class="end"><app-export [list]="list" name="purchases" /><button type="button" class="btn" (click)="add()"><app-icon name="plus" /> {{ t('purchase.add') }}</button></div>
     </div>
     @if (list.extra()?.totals?.length) { <div class="cards">@for (m of list.extra()!.totals; track m.currencyCode) { <div class="card stat"><small>{{ t('purchase.sum', { count: i18n.number(m.count) }) }}</small><b>{{ i18n.money(m.total, m.currencyCode) }}</b></div> }</div> }

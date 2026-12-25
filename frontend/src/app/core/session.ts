@@ -5,6 +5,7 @@ import { I18n } from './i18n';
 import { Lang, Session as User, Settings } from './models';
 
 const KEY = 'khayaal.session', SETTINGS = 'khayaal.settings';
+const EMAIL_PAGES = ['/forgot-password', '/reset-password', '/confirm-email'];
 /** Everything saved on the device for the person signed in. Tills are shared, so signing out clears it. */
 export const DEVICE = { menu: 'khayaal.menu', order: 'khayaal.order' };
 
@@ -14,8 +15,8 @@ export class Session {
   private readonly i18n = inject(I18n);
   private readonly router = inject(Router);
   readonly user = signal<User | null>(null);
-  /** False when the server cannot send email. An owner then resets passwords by hand. */
-  readonly canEmail = signal(false);
+  /** False when the server cannot send email, so an owner resets passwords by hand. Undefined until the server has answered. */
+  readonly canEmail = signal<boolean | undefined>(undefined);
   private readonly permissions = computed(() => new Set(this.user()?.permissions ?? []));
 
   /** Hides what the person may not use. Only a convenience: the API decides. */
@@ -27,6 +28,7 @@ export class Session {
       this.set(null);
       void this.router.navigate(['/login'], { queryParams: { ended: 1 } });
     };
+    addEventListener('storage', (e) => void this.follow(e.key));
   }
 
   async start() {
@@ -79,6 +81,19 @@ export class Session {
     const settings = await this.api.get<Settings>('settings');
     this.i18n.settings.set(settings);
     localStorage.setItem(SETTINGS, JSON.stringify(settings));
+  }
+
+  /** All windows share one sign-in, so they follow the one where it changed. */
+  private async follow(key: string | null) {
+    if (key === SETTINGS) { const settings = read<Settings>(SETTINGS); if (settings) this.i18n.settings.set(settings); }
+    if (key !== KEY && key !== null) return;
+    const before = this.user(), user = read<User>(KEY), page = this.router.url.split(/[?#]/)[0];
+    this.user.set(user);
+    if (user && user.language !== this.i18n.lang()) await this.i18n.use(user.language);
+    // Pages opened from an email work with or without a sign-in, so they stay.
+    if (EMAIL_PAGES.includes(page)) return;
+    if (!user) { if (before) await this.router.navigateByUrl('/login'); }
+    else if (user.id !== before?.id || page === '/password') await this.router.navigateByUrl('/', { replaceUrl: page === '/login' || page === '/password' });
   }
 
   private async load() {

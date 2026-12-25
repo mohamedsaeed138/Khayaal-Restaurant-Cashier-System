@@ -9,6 +9,8 @@ export interface ListRef {
   readonly total: () => number;
   readonly query: () => Params;
   readonly filtered: () => boolean;
+  /** Goes up each time the filters are cleared, for controls that keep a choice of their own. */
+  readonly cleared: () => number;
   set(changes: Params): void;
   sort(column: string): void;
   clear(): void;
@@ -25,6 +27,7 @@ export class ListState<T, X = unknown> implements ListRef {
   private readonly answer = signal<Paged<T> | null>(null);
   readonly extra = signal<X | null>(null);
   readonly query = signal<Params>({});
+  readonly cleared = signal(0);
   readonly loading = signal(true);
   readonly error = signal<ApiError | null>(null);
   readonly items = computed<readonly T[]>(() => this.answer()?.items ?? []);
@@ -49,6 +52,7 @@ export class ListState<T, X = unknown> implements ListRef {
   }
 
   clear() {
+    this.cleared.update((n) => n + 1);
     const { pageSize, sortBy, sortDir } = this.query();
     this.query.set({ page: 1, ...this.start, pageSize, sortBy, sortDir });
     void this.reload();

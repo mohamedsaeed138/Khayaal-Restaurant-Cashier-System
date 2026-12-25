@@ -11,18 +11,13 @@ import { AUTH_UI, NewPassword, formState } from '../ui/auth';
   template: `
     <app-auth>
       <form (ngSubmit)="submit()">
-        <div class="welcome">
-          <img src="brand/logo.webp" alt="" width="128" height="128" />
-          <h1 class="sr">Khayaal</h1>
-          <p class="big-text" lang="en" dir="ltr">Welcome To Khayaal System !</p>
-          <p class="big-text" lang="ar" dir="rtl">مرحبا بك في نظام خيال !</p>
-        </div>
-        @if (ended && !form.error()) { <p role="status">{{ t('login.ended') }}</p> }
+        <h1>{{ t('login.submit') }}</h1>
+        @if (form.error()) { <app-message kind="bad" [heading]="form.heading()" [text]="t(form.error())" /> }
+        @else if (ended) { <app-message kind="info" [heading]="t('login.ended.title')" [text]="t('login.ended')" /> }
         <app-field [label]="t('login.name')"><input name="username" [(ngModel)]="userName" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required maxlength="256" autofocus /></app-field>
-        <app-field [label]="t('login.password')"><input name="password" type="password" [(ngModel)]="password" autocomplete="current-password" dir="ltr" required maxlength="128" /></app-field>
-        @if (form.error()) { <p class="form-error" role="alert"><app-icon name="warn" /> {{ t(form.error()) }}</p> }
+        <app-field [label]="t('login.password')"><span class="secret"><input #box name="password" type="password" [(ngModel)]="password" [attr.aria-label]="t('login.password')" autocomplete="current-password" autocapitalize="none" spellcheck="false" dir="ltr" required maxlength="128" /><app-eye [for]="box" /></span></app-field>
         <button class="btn big" [disabled]="form.busy() || !userName().trim() || !password()">{{ t(form.busy() ? 'working' : 'login.submit') }}</button>
-        @if (session.canEmail()) { <a class="link" routerLink="/forgot-password" [state]="{ login: userName().trim() }">{{ t('forgot.link') }}</a> }
+        @if (session.canEmail() !== false) { <a class="link" routerLink="/forgot-password" [state]="{ login: userName().trim() }">{{ t('forgot.link') }}</a> }
         @else { <small class="link">{{ t('forgot.ask_owner') }}</small> }
       </form>
     </app-auth>`,
@@ -36,10 +31,10 @@ export class LoginPage {
   readonly password = signal('');
   readonly form = formState();
 
-  constructor() { if (this.session.user()) void this.router.navigateByUrl('/'); }
+  constructor() { if (this.session.user()) void this.router.navigateByUrl('/', { replaceUrl: true }); }
 
   async submit() {
-    if (await this.form.run(() => this.session.signIn(this.userName().trim(), this.password()))) await this.router.navigateByUrl('/');
+    if (await this.form.run(() => this.session.signIn(this.userName().trim(), this.password()))) await this.router.navigateByUrl('/', { replaceUrl: true });
     else this.password.set('');
   }
 }
@@ -51,11 +46,12 @@ export class LoginPage {
   template: `
     <app-auth>
       <form (ngSubmit)="submit()">
-        <div class="welcome"><img src="brand/logo.webp" alt="" width="88" height="88" /><h1>{{ t('password.change') }}</h1><p>{{ t('password.forced') }}</p></div>
+        <h1>{{ t('password.first') }}</h1>
+        <p>{{ t('password.forced') }}</p>
+        @if (form.error()) { <app-message kind="bad" [heading]="form.heading()" [text]="t(form.error())" /> }
         <input class="sr" name="username" autocomplete="username" [value]="session.user()?.userName ?? ''" tabindex="-1" aria-hidden="true" readonly />
-        <app-field [label]="t('password.current')"><input name="current" type="password" [(ngModel)]="current" autocomplete="current-password" dir="ltr" required maxlength="128" /></app-field>
+        <app-field [label]="t('password.given')"><span class="secret"><input #currentBox name="current" type="password" [(ngModel)]="current" autocomplete="current-password" dir="ltr" required maxlength="128" [attr.aria-label]="t('password.given')" autocapitalize="none" spellcheck="false" /><app-eye [for]="currentBox" /></span></app-field>
         <app-new-password />
-        @if (form.error()) { <p class="form-error" role="alert"><app-icon name="warn" /> {{ t(form.error()) }}</p> }
         <button class="btn big" [disabled]="form.busy()">{{ t(form.busy() ? 'working' : 'save') }}</button>
         <button type="button" class="btn ghost" (click)="session.signOut()">{{ t('signout') }}</button>
       </form>
@@ -74,6 +70,6 @@ export class PasswordPage {
   async submit() {
     const problem = this.fields().problem(this.current());
     if (problem) return this.form.error.set(problem);
-    if (await this.form.run(() => this.session.changePassword(this.current(), this.fields().next()))) await this.router.navigateByUrl('/');
+    if (await this.form.run(() => this.session.changePassword(this.current(), this.fields().next()))) await this.router.navigateByUrl('/', { replaceUrl: true });
   }
 }

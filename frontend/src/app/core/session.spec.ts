@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { FakeApi, SETTINGS, settle } from '../../testing';
 import { Api, ApiError } from './api';
 import { DEVICE, Session } from './session';
@@ -11,7 +11,7 @@ describe('Session', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({}) }));
-    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'login', children: [] }]), { provide: Api, useClass: FakeApi }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'login', children: [] }, { path: 'reset-password', children: [] }, { path: '', children: [] }]), { provide: Api, useClass: FakeApi }] });
     api = TestBed.inject(Api) as unknown as FakeApi;
     session = TestBed.inject(Session);
   });
@@ -35,6 +35,8 @@ describe('Session', () => {
     localStorage.setItem('khayaal.session', JSON.stringify(user));
     await start(new ApiError(0, 'offline'));
     expect(session.user()?.fullName).toBe('A');
+    // Unknown is not "no": the sign-in page must not say that email is off.
+    expect(session.canEmail()).toBeUndefined();
   });
 
   it('keeps the theme when the person signs out, because it belongs to the device', async () => {
@@ -42,6 +44,29 @@ describe('Session', () => {
     await start(user);
     api.onSignedOut();
     expect(localStorage.getItem('khayaal.theme')).toBe('light');
+  });
+
+  async function otherWindow(saved: unknown) {
+    if (saved) localStorage.setItem('khayaal.session', JSON.stringify(saved)); else localStorage.removeItem('khayaal.session');
+    dispatchEvent(new StorageEvent('storage', { key: 'khayaal.session' }));
+    await settle();
+  }
+
+  it('follows a sign-out and a new sign-in from another window', async () => {
+    const router = TestBed.inject(Router);
+    await start(user);
+    await otherWindow(null);
+    expect([session.user(), router.url]).toEqual([null, '/login']);
+    await otherWindow({ ...user, id: 2 });
+    expect([session.user()?.id, router.url]).toEqual([2, '/']);
+  });
+
+  it('keeps an email link open when another window signs out', async () => {
+    const router = TestBed.inject(Router);
+    await start(user);
+    await router.navigateByUrl('/reset-password');
+    await otherWindow(null);
+    expect([session.user(), router.url]).toEqual([null, '/reset-password']);
   });
 
   it('stays signed in when asking again fails', async () => {

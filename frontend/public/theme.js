@@ -12,4 +12,9 @@
   system.addEventListener('change', apply);
   addEventListener('storage', apply);
   addEventListener('khayaal:theme', apply);
+  // The opening screen in index.html: only in the installed app, and not again when it is refreshed.
+  try {
+    if (matchMedia('(display-mode: standalone)').matches && !sessionStorage.getItem('khayaal.opened')) document.documentElement.dataset.splash = 'on';
+    sessionStorage.setItem('khayaal.opened', '1');
+  } catch { /* storage is blocked: open without it */ }
 })();

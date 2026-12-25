@@ -1,5 +1,5 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Api } from '../core/api';
 import { I18n } from '../core/i18n';
 import { ListRef, ListState } from '../core/list-state';
@@ -18,7 +18,7 @@ import { errorKey } from './toasts';
     } @else if (list().loading() && !list().items().length) {
       <div class="skeleton" [attr.aria-label]="t('loading')">@for (row of [1, 2, 3, 4, 5, 6]; track row) { <i></i> }</div>
     } @else if (!list().items().length) {
-      <div class="state"><img src="brand/logo.webp" alt="" width="72" height="72" />
+      <div class="state"><img src="icons/icon-192.png" alt="" width="64" height="64" />
         <h3>{{ t(list().filtered() ? 'empty.filtered' : 'empty') }}</h3>
         @if (list().filtered()) { <button type="button" class="btn ghost" (click)="list().clear()">{{ t('filters.clear') }}</button> }
       </div>
@@ -49,7 +49,7 @@ export class List {
 
 @Component({
   selector: 'th[app-sort]',
-  template: `<button type="button" (click)="list().sort(column())"><ng-content /><span aria-hidden="true">{{ dir() === 'ascending' ? '▲' : dir() ? '▼' : '' }}</span></button>`,
+  template: `<button type="button" (click)="list().sort(column())"><ng-content />@if (dir()) { <span aria-hidden="true">{{ dir() === 'ascending' ? '▲' : '▼' }}</span> }</button>`,
   host: { '[attr.aria-sort]': 'dir()' },
 })
 export class Sort {
@@ -130,15 +130,26 @@ export class Period {
   readonly list = input.required<ListRef>();
   readonly future = input(false);
   readonly initial = input<PeriodName>('all');
-  readonly chosen = signal<PeriodName | null>(null);
-  readonly from = signal('');
-  readonly to = signal('');
+  readonly chosen = linkedSignal<number, PeriodName | null>({ source: () => this.list().cleared(), computation: () => null });
+  readonly from = linkedSignal({ source: () => this.list().cleared(), computation: () => '' });
+  readonly to = linkedSignal({ source: () => this.list().cleared(), computation: () => '' });
   readonly names = computed<PeriodName[]>(() => [...(this.future() ? (['upcoming'] as const) : []), 'today', 'week', 'month', 'all', 'custom']);
   choose(name: PeriodName) { this.chosen.set(name); if (name !== 'custom') this.list().set(periodRange(name)); }
   custom() {
     const day = (text: string, add: number) => { if (!text) return undefined; const [y, m, d] = text.split('-').map(Number); return new Date(y, m - 1, d + add).toISOString(); };
     this.list().set({ from: day(this.from(), 0), to: day(this.to(), 1) });
   }
+}
+
+/** Undoes every filter at once. Only there while something is filtered. */
+@Component({
+  selector: 'app-clear',
+  imports: [Icon],
+  template: `@if (list().filtered()) { <button type="button" class="btn ghost clear" [title]="t('filters.clear')" (click)="list().clear()"><app-icon name="close" /> {{ t('filters.clear_short') }}</button> }`,
+})
+export class Clear {
+  readonly t = inject(I18n).t;
+  readonly list = input.required<ListRef>();
 }
 
 /** Shown only to people who may restore records. */

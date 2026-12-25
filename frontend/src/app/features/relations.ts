@@ -48,6 +48,7 @@ export class RecipeForm {
       <app-pick [list]="list" key="menuItemId" [label]="t('item')" [options]="choices().items" />
       <app-pick [list]="list" key="rawMaterialId" [label]="t('material')" [options]="choices().materials" />
       <app-deleted [list]="list" />
+      <app-clear [list]="list" />
       <div class="end"><app-export [list]="list" name="recipes" />
         @if (can('Recipes.Manage')) { <button type="button" class="btn" (click)="edit()"><app-icon name="plus" /> {{ t('recipe.add') }}</button> }</div>
     </div>

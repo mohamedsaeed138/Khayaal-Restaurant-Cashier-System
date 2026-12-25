@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { I18n } from '../../core/i18n';
 import { MenuItem, OrderDraft } from '../../core/models';
 import { DEVICE, read } from '../../core/session';
@@ -12,7 +12,7 @@ interface Saved { key: string; lines: Record<number, number> }
 @Injectable()
 export class Order {
   private readonly i18n = inject(I18n);
-  private readonly saved = signal<Saved>(read<Saved>(DEVICE.order) ?? { key: crypto.randomUUID(), lines: {} });
+  private readonly saved = signal(saved());
   readonly menu = signal<MenuItem[]>([]);
   readonly lines = computed(() => {
     const items = new Map(this.menu().map((i) => [i.id, i]));
@@ -25,6 +25,13 @@ export class Order {
   readonly count = computed(() => this.lines().reduce((sum, l) => sum + l.quantity, 0));
   readonly quantity = (id: number) => this.saved().lines[id] ?? 0;
 
+  constructor() {
+    // Two windows on one till show one order. The shared key keeps it one bill, whichever window saves it.
+    const follow = (e: StorageEvent) => { if (e.key === DEVICE.order || e.key === null) this.saved.set(saved()); };
+    addEventListener('storage', follow);
+    inject(DestroyRef).onDestroy(() => removeEventListener('storage', follow));
+  }
+
   set(id: number, quantity: number) {
     const lines = { ...this.saved().lines };
     const whole = Math.min(1000, Math.floor(quantity));
@@ -32,7 +39,7 @@ export class Order {
     this.write({ ...this.saved(), lines });
   }
   add(id: number, by = 1) { this.set(id, this.quantity(id) + by); }
-  clear() { this.write({ key: crypto.randomUUID(), lines: {} }); }
+  clear() { this.write(empty()); }
   renewKey() { this.write({ ...this.saved(), key: crypto.randomUUID() }); }
 
   /** Drops items no longer sold. Returns true when something was removed. */
@@ -55,3 +62,6 @@ export class Order {
   // Prices are decimals but numbers here are binary: 0.1 + 0.2 must still be 0.3.
   private round(value: number) { const f = 10 ** (this.i18n.currency()?.decimals ?? 2); return Math.round(value * f + 1e-6) / f; }
 }
+
+const empty = (): Saved => ({ key: crypto.randomUUID(), lines: {} });
+const saved = () => read<Saved>(DEVICE.order) ?? empty();

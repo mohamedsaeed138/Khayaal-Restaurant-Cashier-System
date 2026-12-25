@@ -9,7 +9,7 @@
     </div>
     <div class="chips" role="group" [attr.aria-label]="t('category')">
       <button type="button" [attr.aria-pressed]="!category()" (click)="category.set('')">{{ t('all') }}</button>
-      @for (c of categories(); track c) { <button type="button" [attr.aria-pressed]="category() === c" (click)="category.set(c)"><bdi>{{ c }}</bdi></button> }
+      @for (c of categories(); track c) { <button type="button" [attr.aria-pressed]="category() === c" (click)="category.set(c)"><bdi>{{ c }}</bdi> <small>{{ counts().get(c) ?? 0 }}</small></button> }
     </div>
 
     <div class="scroll">
@@ -20,7 +20,7 @@
         <div class="grid">
           @for (item of shown(); track item.id) {
             <article class="item" [class.in]="order.quantity(item.id)">
-              <button type="button" class="tap" [disabled]="item.isDeleted" (click)="order.add(item.id)" [attr.aria-label]="t('order.add', { name: item.name }) + ', ' + i18n.money(item.price)">
+              <button type="button" class="tap" [disabled]="item.isDeleted" (click)="add(item)" [attr.aria-label]="t('order.add', { name: item.name }) + ', ' + i18n.money(item.price)">
                 <span class="photo"><img [src]="image(item)" [class.none]="!item.photoName" alt="" loading="lazy" width="200" height="130" /></span>
                 <span class="body"><b><bdi>{{ item.name }}</bdi></b>
                   @if (item.description) { <small><bdi>{{ item.description }}</bdi></small> }
@@ -37,22 +37,24 @@
   </section>
 
   <aside class="order" [class.open]="panel()" [attr.aria-label]="t('order')">
-    <header><h2>{{ t('order') }}</h2>
+    <header><h2>{{ t('order') }} @if (order.count(); as n) { <span class="pill">{{ i18n.number(n) }}</span> }</h2>
       @if (order.count()) { <button type="button" class="btn ghost small" (click)="clear()"><app-icon name="trash" /> {{ t('order.clear') }}</button> }
       <button type="button" class="icon-btn only-small" [attr.aria-label]="t('close')" (click)="panel.set(false)"><app-icon name="close" /></button>
     </header>
     <ul>
       @for (line of order.lines(); track line.item.id) {
-        <li>
+        <li [attr.data-line]="line.item.id">
+          @for (q of [line.quantity]; track q) { <i class="flash" aria-hidden="true"></i> }
+          <span class="thumb"><img [src]="image(line.item)" [class.none]="!line.item.photoName" alt="" width="44" height="44" /></span>
           <div class="line-name"><b><bdi>{{ line.item.name }}</bdi></b><small>{{ i18n.money(line.item.price) }}</small></div>
-          <div class="qty">
+          <div class="line-sum"><div class="qty">
             <button type="button" class="icon-btn" [attr.aria-label]="t('order.less', { name: line.item.name })" (click)="order.add(line.item.id, -1)"><app-icon [name]="line.quantity === 1 ? 'trash' : 'minus'" /></button>
             <input type="number" inputmode="numeric" min="0" max="1000" [value]="line.quantity" (change)="order.set(line.item.id, +$any($event.target).value); $any($event.target).value = order.quantity(line.item.id)" [attr.aria-label]="t('order.quantity', { name: line.item.name })" />
             <button type="button" class="icon-btn" [attr.aria-label]="t('order.add', { name: line.item.name })" (click)="order.add(line.item.id)"><app-icon name="plus" /></button>
           </div>
-          <span class="num">{{ i18n.money(line.total) }}</span>
+          <span class="num">{{ i18n.money(line.total) }}</span></div>
         </li>
-      } @empty { <li class="state"><app-icon name="bills" /><p>{{ t('order.empty') }}</p></li> }
+      } @empty { <li class="state"><app-icon name="bills" /><h3>{{ t('order.empty.title') }}</h3><p>{{ t('order.empty') }}</p></li> }
     </ul>
     <footer>
       <div class="methods" role="group" [attr.aria-label]="t('payment')">
@@ -61,6 +63,10 @@
       </div>
       @if (method() === 'Cash') {
         <label class="cash"><span>{{ t('cash.received') }}</span><input type="number" inputmode="decimal" min="0" step="any" [ngModel]="cash()" (ngModelChange)="cash.set($event)" /></label>
+        @if (order.count()) { <div class="notes" role="group" [attr.aria-label]="t('cash.received')">
+          <button type="button" class="btn ghost" (click)="cash.set(order.total())">{{ t('cash.exact') }}</button>
+          @for (n of notes(); track n) { <button type="button" class="btn ghost" (click)="cash.set(n)">{{ i18n.number(n) }}</button> }
+        </div> }
         @if (change() !== null) { <p class="line" [class.short]="change()! < 0" role="status"><span>{{ t(change()! < 0 ? 'cash.missing' : 'cash.change') }}</span><b>{{ i18n.money(change()! < 0 ? -change()! : change()!) }}</b></p> }
       }
       <p class="line total"><span>{{ t('total') }}</span><b>{{ i18n.money(order.total()) }}</b></p>

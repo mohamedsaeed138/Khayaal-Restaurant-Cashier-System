@@ -9,8 +9,11 @@ import { Api } from '../core/api';
 import { I18n } from '../core/i18n';
 import { Pwa } from '../core/pwa';
 import { Session } from '../core/session';
+import { Sidebar } from '../core/sidebar';
 import { Theme } from '../core/theme';
+import { Avatar } from '../ui/avatar';
 import { Icon, IconName } from '../ui/icon';
+import { PageNav } from '../ui/page-nav';
 import { LANGUAGES, LanguagePicker, THEME_OPTIONS, ThemePicker } from '../ui/pickers';
 
 const NAV: { path: string; icon: IconName; permission: string }[] = [
@@ -28,25 +31,28 @@ const LATER = 'khayaal.email-later.';
 
 @Component({
   selector: 'app-shell',
-  imports: [CdkMenu, CdkMenuItem, CdkMenuItemRadio, CdkMenuTrigger, Icon, LanguagePicker, ThemePicker, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Avatar, CdkMenu, CdkMenuItem, CdkMenuItemRadio, CdkMenuTrigger, Icon, LanguagePicker, PageNav, ThemePicker, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <div class="shell">
-      <nav class="sidebar" [attr.aria-label]="t('nav')">
-        <div class="logo"><img src="brand/logo.webp" alt="Khayaal" width="64" height="64" /></div>
+      <nav id="sidebar" class="sidebar" [class.compact]="bar.compact() && !phone()" [hidden]="bar.hidden() && !phone()" [attr.aria-label]="t('nav')">
+        <div class="logo"><img src="icons/icon-192.png" alt="Khayaal" width="56" height="56" /></div>
         @for (item of nav(); track item.path) {
           @if (item.path === '/users') { <hr /> }
-          <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.path === '/' }"><app-icon [name]="item.icon" />{{ t('nav.' + item.icon) }}</a>
+          <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.path === '/' }" (mouseenter)="tip($event)" (focus)="tip($event)"><app-icon [name]="item.icon" /><span>{{ t('nav.' + item.icon) }}</span></a>
         }
+        @if (!phone()) { <button type="button" class="fold" [attr.aria-expanded]="!bar.compact()" (click)="bar.toggle('compact')" (mouseenter)="tip($event)" (focus)="tip($event)"><app-icon [name]="bar.compact() ? 'next' : 'prev'" /><span>{{ t(bar.compact() ? 'nav.expand' : 'nav.collapse') }}</span></button> }
       </nav>
       <div class="main">
         @if (offline()) { <div class="banner" role="status"><app-icon name="offline" /> {{ t('offline.banner') }}</div> }
         @if (pwa.updateReady()) { <div class="banner" role="status">{{ t('update.ready') }} <button type="button" class="btn" (click)="pwa.update()">{{ t('update.now') }}</button></div> }
         <header class="topbar">
+          @if (!phone()) { <button type="button" class="icon-btn toggle" aria-controls="sidebar" [attr.aria-expanded]="!bar.hidden()" [attr.aria-label]="t('nav')" [title]="t(bar.hidden() ? 'nav.show' : 'nav.hide')" (click)="bar.toggle('hidden')"><app-icon name="menu" /></button> }
+          <app-page-nav />
           <h1>{{ title() }}</h1>
           @if (pwa.installable()) { <button type="button" class="btn ghost" (click)="pwa.install()"><app-icon name="download" /> {{ t('install') }}</button> }
           @if (!phone()) { <app-theme-picker /><app-language-picker /> }
           @if (session.user(); as user) {
-            <button type="button" class="who" [class.dot]="remind()" [cdkMenuTriggerFor]="account"><app-icon name="user" /><span><bdi>{{ user.fullName }}</bdi><small>{{ t('role.' + user.role) }}</small></span></button>
+            <button type="button" class="who" [class.dot]="remind()" [cdkMenuTriggerFor]="account"><app-avatar [name]="user.fullName" /><span><bdi>{{ user.fullName }}</bdi><small>{{ t('role.' + user.role) }}</small></span></button>
           }
           <ng-template #account><div class="menu" cdkMenu>
             <button type="button" cdkMenuItem (cdkMenuItemTriggered)="router.navigateByUrl('/account')"><app-icon name="user" /> {{ t('nav.account') }}</button>
@@ -75,6 +81,7 @@ export class Shell {
   readonly i18n = inject(I18n);
   readonly t = this.i18n.t;
   readonly nav = computed(() => [...NAV, ...OWNER].filter((n) => this.session.can(n.permission)));
+  readonly bar = inject(Sidebar);
   readonly theme = inject(Theme);
   readonly themes = THEME_OPTIONS;
   readonly languages = LANGUAGES;
@@ -94,6 +101,8 @@ export class Shell {
     const tab = inject(Title);
     effect(() => tab.setTitle(`${this.title()} · Khayaal`));
   }
+  /** Puts the tooltip of an icon beside it. */
+  tip(e: Event) { const link = e.currentTarget as HTMLElement; link.style.setProperty('--tip', `${link.getBoundingClientRect().top + 6}px`); }
   later() { localStorage.setItem(LATER + this.session.user()!.id, '1'); this.postponed.set(true); }
   private childTitle(): string { return this.route.snapshot.firstChild?.data['title'] ?? ''; }
 }

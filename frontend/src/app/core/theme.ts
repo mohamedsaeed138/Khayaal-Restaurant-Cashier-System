@@ -14,7 +14,9 @@ export class Theme {
   use(choice: ThemeChoice) {
     localStorage.setItem(KEY, choice);
     this.choice.set(choice);
-    dispatchEvent(new Event('khayaal:theme'));
+    const apply = () => dispatchEvent(new Event('khayaal:theme'));
+    // The whole page fades from one theme to the other, where the browser can do that.
+    if ('startViewTransition' in document) document.startViewTransition(apply); else apply();
   }
 }
 

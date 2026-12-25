@@ -8,6 +8,7 @@ public sealed class BestSaleDto
     public int MenuItemId { get; init; }
     public string Item { get; init; } = "";
     public string Category { get; init; } = "";
+    public string? PhotoName { get; init; }
     public int Quantity { get; init; }
     public decimal Total { get; init; }
     public DateTime FirstSaleUtc { get; init; }
@@ -42,7 +43,7 @@ public sealed class ReportService(IAppDb db, SettingsService settings)
         if (q.CategoryFilter is { } category) items = items.Where(i => i.Category == category);
         var rows = sales.Join(items, s => s.Id, i => i.Id, (s, i) => new BestSaleDto
         {
-            MenuItemId = i.Id, Item = i.Name, Category = i.Category, Quantity = s.Quantity, Total = s.Total,
+            MenuItemId = i.Id, Item = i.Name, Category = i.Category, PhotoName = i.PhotoName, Quantity = s.Quantity, Total = s.Total,
             FirstSaleUtc = s.First, LastSaleUtc = s.Last, IsDeleted = i.IsDeleted,
         });
 

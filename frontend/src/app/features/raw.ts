@@ -96,6 +96,7 @@ export class MovementsDialog {
       <label class="filter"><span>{{ t('stock.max') }}</span><input type="number" min="0" step="any" [value]="list.query()['maxQuantity'] ?? ''" (change)="list.set({ maxQuantity: $any($event.target).value })" /></label>
       <label class="check"><input type="checkbox" [checked]="!!list.query()['lowOnly']" (change)="list.set({ lowOnly: $any($event.target).checked || undefined })" /> {{ t('stock.low_only') }}</label>
       <app-deleted [list]="list" />
+      <app-clear [list]="list" />
       <div class="end"><app-export [list]="list" name="materials" />
         @if (can('Materials.Manage')) { <button type="button" class="btn" (click)="edit()"><app-icon name="plus" /> {{ t('material.add') }}</button> }</div>
     </div>

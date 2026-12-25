@@ -11,8 +11,18 @@
   <link rel="icon" type="image/png" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    .splash { display: none; }
+    [data-splash] .splash { display: block; transition: opacity .3s; position: fixed; inset: 0; z-index: 2000; background: #eb5668 url(brand/logo.svg) center / min(460px, 100vw) no-repeat; pointer-events: none; }
+    .splash::after { content: ''; position: absolute; inset: calc(50% + min(130px, 28vw)) auto auto calc(50% - 55px); width: 110px; height: 3px; border-radius: 3px; background: linear-gradient(#fff, #fff) 0 / 40% 100% no-repeat #ffffff40; animation: splash 1.1s ease-in-out infinite alternate; }
+    [data-splash=leaving] .splash { opacity: 0; }
+    @keyframes splash { to { background-position: 100% 0; } }
+    @media (prefers-reduced-motion: reduce) { .splash::after { animation: none; } }
+    @media print { [data-splash] .splash { display: none; } }
+  </style>
 </head>
 <body>
   <app-root></app-root>
+  <div class="splash" aria-hidden="true"></div>
 </body>
 </html>

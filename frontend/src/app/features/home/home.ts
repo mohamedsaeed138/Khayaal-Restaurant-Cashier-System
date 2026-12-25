@@ -1,11 +1,12 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, ApiError } from '../../core/api';
 import { historyAction } from '../../core/history';
 import { I18n } from '../../core/i18n';
 import { loadAll } from '../../core/load-all';
 import { MenuItem, Shortage } from '../../core/models';
+import { photoUrl } from '../../core/photo';
 import { DEVICE, Session, read } from '../../core/session';
 import { FORM_UI, LIST_UI } from '../../ui';
 import { Dialogs } from '../../ui/dialog';
@@ -13,7 +14,8 @@ import { Action } from '../../ui/list';
 import { Toasts } from '../../ui/toasts';
 import { ReceiptDialog } from '../receipt';
 import { ApprovalDialog } from './approval';
-import { ItemForm, photoUrl } from './item-form';
+import { cashChoices } from './cash';
+import { ItemForm } from './item-form';
 import { Order } from './order';
 
 @Component({
@@ -41,13 +43,15 @@ export class ShortageDialog {
   imports: [LIST_UI, FormsModule],
   providers: [Order],
   templateUrl: './home.html',
-  styleUrl: './home.css',
+  styleUrls: ['./order.css', './home.css'],
 })
 export class HomePage {
   private readonly api = inject(Api);
   private readonly dialogs = inject(Dialogs);
   private readonly toasts = inject(Toasts);
   private readonly history = historyAction();
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly i18n = inject(I18n);
   readonly t = this.i18n.t;
   readonly can = inject(Session).can;
@@ -63,6 +67,8 @@ export class HomePage {
   readonly saving = signal(false);
 
   readonly categories = computed(() => [...new Set(this.order.menu().map((i) => i.category))]);
+  readonly counts = computed(() => (this.deleted() ?? this.order.menu()).reduce((all, i) => all.set(i.category, (all.get(i.category) ?? 0) + 1), new Map<string, number>()));
+  readonly notes = computed(() => cashChoices(this.order.total()));
   readonly shown = computed(() => {
     const text = this.search().trim().toLocaleLowerCase(), category = this.category();
     return (this.deleted() ?? this.order.menu()).filter((i) => (!category || i.category === category) && (!text || i.name.toLocaleLowerCase().includes(text)));
@@ -74,6 +80,8 @@ export class HomePage {
     const kept = read<MenuItem[]>(DEVICE.menu);
     if (kept) { this.order.menu.set(kept); this.loading.set(false); }
     void this.load();
+    // An emptied order, perhaps saved in another window, must not leave its cash for the next customer.
+    effect(() => { if (!this.order.count()) { this.cash.set(null); this.method.set('Cash'); } });
   }
 
   async load() {
@@ -93,6 +101,12 @@ export class HomePage {
 
   async showDeleted(on: boolean) { this.deleted.set(on ? await loadAll<MenuItem>(this.api, 'menu', { deleted: true }) : null); }
   readonly image = photoUrl;
+
+  /** Adds one from the menu, and shows its line when the order is longer than the panel. */
+  add(item: MenuItem) {
+    this.order.add(item.id);
+    afterNextRender(() => this.host.nativeElement.querySelector(`[data-line="${item.id}"]`)?.scrollIntoView({ block: 'nearest' }), { injector: this.injector });
+  }
 
   actions(item: MenuItem): Action[] {
     const manage = this.can('Menu.Manage') && !item.isDeleted;

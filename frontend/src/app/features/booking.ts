@@ -64,10 +64,12 @@ export class BookingForm {
   imports: [LIST_UI],
   host: { class: 'page' },
   styles: `
-    .tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
-    .table { position: relative; background: var(--card); border: 2px solid transparent; border-radius: 14px; }
-    .table.on { border-color: var(--coral); }
-    .table > button { display: grid; justify-items: start; align-content: start; gap: 8px; width: 100%; min-height: 92px; padding: 12px 14px; border: 0; background: none; text-align: start; border-radius: 12px; }
+    .tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(186px, 48%), 1fr)); gap: 10px; }
+    .table { position: relative; overflow: hidden; background: var(--card); border-radius: 12px; box-shadow: var(--lift); --state: var(--good); }
+    .table::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: 4px; background: var(--state); }
+    .table.next { --state: var(--warn); } .table.busy { --state: var(--coral); } .table.gone { --state: var(--line); }
+    .table:hover { background: var(--hover); } .table.on { background: var(--tint); box-shadow: 0 0 0 2px var(--coral); }
+    .table > button { display: grid; justify-items: start; align-content: start; gap: 4px; width: 100%; min-height: 72px; padding: 9px 16px; border: 0; background: none; text-align: start; border-radius: 12px; }
     .table app-actions { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; }`,
   template: `
     <div class="toolbar"><h2>{{ t('tables') }}</h2><div class="end">
@@ -76,7 +78,7 @@ export class BookingForm {
       <button type="button" class="btn" [disabled]="!live().length" (click)="edit()"><app-icon name="plus" /> {{ t('booking.add') }}</button></div></div>
     <div class="tables">
       @for (x of tables(); track x.id) {
-        <div class="table" [class.on]="list.query()['tableId'] === x.id">
+        <div class="table" [class]="x.isDeleted ? 'gone' : state(x.id) ? (state(x.id)!.now ? 'busy' : 'next') : ''" [class.on]="list.query()['tableId'] === x.id">
           <button type="button" [disabled]="x.isDeleted" [attr.aria-pressed]="list.query()['tableId'] === x.id" (click)="list.set({ tableId: list.query()['tableId'] === x.id ? undefined : x.id })">
             <b>{{ t('table.number', { n: x.number }) }}</b>
             @if (x.isDeleted) { <span class="pill">{{ t('deleted') }}</span> }
@@ -92,6 +94,7 @@ export class BookingForm {
       <app-pick [list]="list" key="tableId" [label]="t('booking.table')" [options]="tableChoices()" />
       <app-period [list]="list" [future]="true" initial="upcoming" />
       <app-pick [list]="list" key="cancelled" [label]="t('status')" [options]="[{ value: false, label: t('booking.active') }, { value: true, label: t('booking.cancelled') }]" />
+      <app-clear [list]="list" />
       <div class="end"><app-export [list]="list" name="bookings" /></div>
     </div>
     <app-list [list]="list"><table>

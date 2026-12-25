@@ -18,7 +18,7 @@ export interface Shortage { materialId: number; material: string; unit: string; 
 export interface Purchase { id: number; atUtc: string; material: string; category: string; quantity: number; unit: string; unitPrice: number; total: number; currencyCode: string; buyerName: string; notes: string | null; isReversed: boolean; reversedAtUtc: string | null; reversalReason: string | null }
 export interface DiningTable { id: number; number: number; isDeleted: boolean }
 export interface Booking { id: number; tableId: number; tableNumber: number; customerName: string; startUtc: string; endUtc: string; notes: string | null; isCancelled: boolean; version: string }
-export interface BestSale { menuItemId: number; item: string; category: string; quantity: number; total: number; firstSaleUtc: string; lastSaleUtc: string; isDeleted: boolean }
+export interface BestSale { menuItemId: number; item: string; photoName: string | null; category: string; quantity: number; total: number; firstSaleUtc: string; lastSaleUtc: string; isDeleted: boolean }
 export interface BestSalesReport { page: Paged<BestSale>; currencyCode: string; totalQuantity: number; total: number; currencies: string[] }
 export interface User { id: number; userName: string; fullName: string; email: string | null; role: Role; isActive: boolean; isLocked: boolean; mustChangePassword: boolean; createdAtUtc: string; isDeleted: boolean }
 export interface AuditRow { id: number; atUtc: string; userName: string | null; approvedBy: string | null; action: string; entityType: string; entityId: string | null; billNumber: number | null; traceId: string | null; ipAddress: string | null; details: { field: string; oldValue: string | null; newValue: string | null }[] }

@@ -12,14 +12,14 @@ const TYPES = ['Bill', 'BillLine', 'Purchase', 'MenuItem', 'RawMaterial', 'Recip
   selector: 'app-audit',
   imports: [LIST_UI, RouterLink],
   host: { class: 'page' },
-  styles: `dl { margin: 0; display: grid; gap: 2px; } dl div { display: flex; flex-wrap: wrap; gap: 6px; } dt { font-weight: 600; } dd { margin: 0; overflow-wrap: anywhere; } dd app-icon { width: 1em; height: 1em; vertical-align: -2px; } del { color: var(--grey); } summary { cursor: pointer; min-height: 28px; } td { vertical-align: top; }`,
+  styles: `dl { margin: 0; display: grid; gap: 2px; } dl div { display: flex; flex-wrap: wrap; gap: 6px; } dt { font-weight: 600; } dd { margin: 0; overflow-wrap: anywhere; } dd app-icon { width: 1em; height: 1em; vertical-align: -2px; } del { color: var(--grey); } summary { cursor: pointer; min-height: 28px; } td { vertical-align: top; padding-block: 12px; }`,
   template: `
     <div class="toolbar">
       <app-search [list]="list" [label]="t('audit.search')" />
       <app-pick [list]="list" key="action" [label]="t('audit.action')" [options]="actions()" />
       <app-pick [list]="list" key="entityType" [label]="t('audit.record')" [options]="types()" />
       <app-period [list]="list" />
-      @if (list.query()['entityId'] || list.query()['traceId']) { <button type="button" class="btn ghost" (click)="list.clear()"><app-icon name="close" /> {{ list.query()['entityId'] ? t('audit.one', { type: t('type.' + list.query()['entityType']), id: list.items()[0]?.billNumber ?? list.query()['entityId']! + '' }) : t('audit.request') }}</button> }
+      @if (list.query()['entityId'] || list.query()['traceId']) { <button type="button" class="btn ghost" (click)="list.clear()"><app-icon name="close" /> {{ list.query()['entityId'] ? t('audit.one', { type: t('type.' + list.query()['entityType']), id: list.items()[0]?.billNumber ?? list.query()['entityId']! + '' }) : t('audit.request') }}</button> } @else { <app-clear [list]="list" /> }
     </div>
     <app-list [list]="list"><table>
       <thead><tr><th app-sort="date" [list]="list">{{ t('date') }}</th><th>{{ t('user') }}</th><th>{{ t('audit.action') }}</th><th>{{ t('audit.record') }}</th><th>{{ t('audit.changes') }}</th><th>{{ t('details') }}</th></tr></thead>

@@ -1,0 +1,496 @@
+// Khayaal Restaurant Cashier System: the database, as SQL Server creates it.
+// Matches migration 20261223215103_AccountEmails. To see it as a diagram, paste this file into https://dbdiagram.io
+
+Project Khayaal {
+  database_type: 'SQL Server'
+  Note: '''
+    - Times are in UTC.
+    - CreatedById, LastUpdatedById, DeletedById and the other user IDs without a line hold a Users.Id, but have no foreign key.
+    - Rows are not removed: IsDeleted hides them. No foreign key deletes other rows.
+    - RowVersion refuses a save when someone else changed the row first.
+  '''
+}
+
+// Menu
+
+Table MenuItems [headercolor: #eb5668] {
+  Id int [pk, increment, not null]
+  Name nvarchar(50) [not null]
+  Category nvarchar(50) [not null]
+  Price decimal(18,3) [not null]
+  Description nvarchar(200) [null]
+  CreatedAtUtc datetime2 [not null]
+  CreatedById int [null]
+  LastUpdatedAtUtc datetime2 [null]
+  LastUpdatedById int [null]
+  IsDeleted bit [not null]
+  DeletedAtUtc datetime2 [null]
+  DeletedById int [null]
+  RowVersion rowversion [not null]
+  PhotoName nvarchar(50) [null, note: 'File name only. The file is in the storage folder']
+
+  indexes {
+    Category [name: 'IX_MenuItems_Category']
+    Name [unique, name: 'IX_MenuItems_Name', note: 'Only where IsDeleted=0']
+  }
+
+  Note: 'What the restaurant sells.'
+}
+
+Table RecipeLines [headercolor: #eb5668] {
+  Id int [pk, increment, not null]
+  MenuItemId int [not null]
+  RawMaterialId int [not null]
+  QuantityNeeded decimal(18,3) [not null]
+  CreatedAtUtc datetime2 [not null]
+  CreatedById int [null]
+  LastUpdatedAtUtc datetime2 [null]
+  LastUpdatedById int [null]
+  IsDeleted bit [not null]
+  DeletedAtUtc datetime2 [null]
+  DeletedById int [null]
+  RowVersion rowversion [not null]
+
+  indexes {
+    (MenuItemId, RawMaterialId) [unique, name: 'IX_RecipeLines_MenuItemId_RawMaterialId', note: 'Only where IsDeleted=0']
+    RawMaterialId [name: 'IX_RecipeLines_RawMaterialId']
+  }
+
+  Note: 'How much of each raw material one menu item uses.'
+}
+
+// Stock
+
+Table RawMaterials [headercolor: #17633d] {
+  Id int [pk, increment, not null]
+  Name nvarchar(50) [not null]
+  Category nvarchar(50) [not null]
+  Unit nvarchar(20) [not null]
+  Quantity decimal(18,3) [not null]
+  LowStockThreshold decimal(18,3) [not null]
+  CreatedAtUtc datetime2 [not null]
+  CreatedById int [null]
+  LastUpdatedAtUtc datetime2 [null]
+  LastUpdatedById int [null]
+  IsDeleted bit [not null]
+  DeletedAtUtc datetime2 [null]
+  DeletedById int [null]
+  RowVersion rowversion [not null]
+
+  indexes {
+    Name [unique, name: 'IX_RawMaterials_Name', note: 'Only where IsDeleted=0']
+  }
+
+  Note: 'Stock on hand. Quantity only changes together with a row in StockMovements.'
+}
+
+Table StockMovements [headercolor: #17633d] {
+  Id int [pk, increment, not null]
+  RawMaterialId int [not null]
+  Change decimal(18,3) [not null]
+  BalanceAfter decimal(18,3) [not null]
+  Type nvarchar(20) [not null, note: 'Sale, VoidReturn, Waste, Purchase, PurchaseReversal or Adjustment']
+  Reason nvarchar(200) [null]
+  BillId int [null]
+  PurchaseId int [null]
+  CreatedAtUtc datetime2 [not null]
+  CreatedById int [null]
+  LastUpdatedAtUtc datetime2 [null]
+  LastUpdatedById int [null]
+  IsDeleted bit [not null]
+  DeletedAtUtc datetime2 [null]
+  DeletedById int [null]
+  RowVersion rowversion [not null]
+
+  indexes {
+    BillId [name: 'IX_StockMovements_BillId']
+    CreatedAtUtc [name: 'IX_StockMovements_CreatedAtUtc']
+    PurchaseId [name: 'IX_StockMovements_PurchaseId']
+    (RawMaterialId, CreatedAtUtc) [name: 'IX_StockMovements_RawMaterialId_CreatedAtUtc']
+  }
+
+  Note: 'Every change of stock, with the balance after it. Never deleted.'
+}
+
+Table Purchases [headercolor: #17633d] {
+  Id int [pk, increment, not null]
+  RawMaterialId int [not null]
+  MaterialName nvarchar(50) [not null]
+  MaterialCategory nvarchar(50) [not null]
+  Quantity decimal(18,3) [not null]
+  UnitPrice decimal(18,3) [not null]
+  Total decimal(18,3) [not null]
+  CurrencyCode nvarchar(3) [not null]
+  BuyerName nvarchar(50) [not null]
+  Notes nvarchar(200) [null]
+  IsReversed bit [not null]
+  ReversedAtUtc datetime2 [null]
+  ReversedById int [null, note: 'User ID, without a foreign key']
+  ReversalReason nvarchar(200) [null]
+  CreatedAtUtc datetime2 [not null]
+  CreatedById int [null]
+  LastUpdatedAtUtc datetime2 [null]
+  LastUpdatedById int [null]
+  IsDeleted bit [not null]
+  DeletedAtUtc datetime2 [null]
+  DeletedById int [null]
+  RowVersion rowversion [not null]
+
+  indexes {
+    CreatedAtUtc [name: 'IX_Purchases_CreatedAtUtc']
+    RawMaterialId [name: 'IX_Purchases_RawMaterialId']
+  }
+
+  Note: 'Raw materials bought. Name, category and currency are copied in. Never deleted, only reversed.'
+}
+
+// Sales
+
+Table Bills [headercolor: #a92238] {
+  Id int [pk, increment, not null]
+  IdempotencyKey uniqueidentifier [not null, note: 'Sending the same sale twice makes one bill']
+  CashierName nvarchar(50) [not null]
+  CurrencyCode nvarchar(3) [not null]
+  Total decimal(18,3) [not null]
+  PaymentMethod nvarchar(10) [not null, note: 'Cash or Card']
+  CashReceived decimal(18,3) [null]
+  StockOverrideById int [null, note: 'Who allowed the sale without enough stock']
+  IsVoided bit [not null]
+  VoidedAtUtc datetime2 [null]
+  VoidedById int [null, note: 'User ID, without a foreign key']
+  VoidApprovedById int [null, note: 'User ID, without a foreign key']
+  VoidReason nvarchar(200) [null]
+  WasPrepared bit [null, note: 'For a voided bill: if true, the food was made, so its stock is waste']
+  CreatedAtUtc datetime2 [not null]
+  CreatedById int [null]
+  LastUpdatedAtUtc datetime2 [null]
+  LastUpdatedById int [null]
+  IsDeleted bit [not null]
+  DeletedAtUtc datetime2 [null]
+  DeletedById int [null]
+  RowVersion rowversion [not null]
+  Number int [not null, default: 0, note: 'The number people see: 1, 2, 3 with no gaps']
+
+  indexes {
+    CreatedAtUtc [name: 'IX_Bills_CreatedAtUtc']
+    (CreatedById, CreatedAtUtc) [name: 'IX_Bills_CreatedById_CreatedAtUtc']
+    IdempotencyKey [unique, name: 'IX_Bills_IdempotencyKey']
+    Number [unique, name: 'IX_Bills_Number']
+  }
+
+  Note: 'A sale. Names, prices and currency are copied in, so later menu changes never alter it. Never deleted, only voided.'
+}
+
+Table BillLines [headercolor: #a92238] {
+  Id int [pk, increment, not null]
+  BillId int [not null]
+  MenuItemId int [not null]
+  ItemName nvarchar(50) [not null]
+  Category nvarchar(50) [not null]
+  UnitPrice decimal(18,3) [not null]
+  Quantity int [not null]
+  LineTotal decimal(18,3) [not null]
+  CreatedAtUtc datetime2 [not null]
+  CreatedById int [null]
+  LastUpdatedAtUtc datetime2 [null]
+  LastUpdatedById int [null]
+  IsDeleted bit [not null]
+  DeletedAtUtc datetime2 [null]
+  DeletedById int [null]
+  RowVersion rowversion [not null]
+
+  indexes {
+    BillId [name: 'IX_BillLines_BillId']
+    MenuItemId [name: 'IX_BillLines_MenuItemId']
+  }
+
+  Note: 'The items on a bill, as they were sold. Never deleted.'
+}
+
+Table BillIngredient [headercolor: #a92238] {
+  Id int [pk, increment, not null]
+  BillId int [not null]
+  RawMaterialId int [not null]
+  Quantity decimal(18,3) [not null]
+  CreatedAtUtc datetime2 [not null]
+  CreatedById int [null]
+  LastUpdatedAtUtc datetime2 [null]
+  LastUpdatedById int [null]
+  IsDeleted bit [not null]
+  DeletedAtUtc datetime2 [null]
+  DeletedById int [null]
+  RowVersion rowversion [not null]
+
+  indexes {
+    BillId [name: 'IX_BillIngredient_BillId']
+    RawMaterialId [name: 'IX_BillIngredient_RawMaterialId']
+  }
+
+  Note: 'Exactly what the sale took from stock. A void uses this, not the recipe of that day. Never deleted.'
+}
+
+Table ApprovalGrants [headercolor: #a92238] {
+  Id int [pk, increment, not null]
+  TokenHash nvarchar(64) [not null, note: 'Hash of the token, never the token']
+  Action nvarchar(50) [not null]
+  Target nvarchar(100) [not null]
+  ApproverId int [not null, note: 'User ID, without a foreign key']
+  RequesterId int [not null, note: 'User ID, without a foreign key']
+  ExpiresAtUtc datetime2 [not null]
+  UsedAtUtc datetime2 [null]
+  CreatedAtUtc datetime2 [not null]
+  CreatedById int [null]
+  LastUpdatedAtUtc datetime2 [null]
+  LastUpdatedById int [null]
+  IsDeleted bit [not null]
+  DeletedAtUtc datetime2 [null]
+  DeletedById int [null]
+  RowVersion rowversion [not null]
+
+  indexes {
+    TokenHash [unique, name: 'IX_ApprovalGrants_TokenHash']
+  }
+
+  Note: 'One-time permission by a manager for one exact action.'
+}
+
+Table NumberCounters [headercolor: #a92238] {
+  Key nvarchar(50) [pk, not null, note: 'For example Bill']
+  LastValue int [not null]
+
+  Note: 'The last number given out for each kind of document.'
+}
+
+// Bookings
+
+Table Tables [headercolor: #744d00] {
+  Id int [pk, increment, not null]
+  Number int [not null]
+  CreatedAtUtc datetime2 [not null]
+  CreatedById int [null]
+  LastUpdatedAtUtc datetime2 [null]
+  LastUpdatedById int [null]
+  IsDeleted bit [not null]
+  DeletedAtUtc datetime2 [null]
+  DeletedById int [null]
+  RowVersion rowversion [not null]
+
+  indexes {
+    Number [unique, name: 'IX_Tables_Number', note: 'Only where IsDeleted=0']
+  }
+
+  Note: 'The tables in the restaurant.'
+}
+
+Table Bookings [headercolor: #744d00] {
+  Id int [pk, increment, not null]
+  TableId int [not null]
+  CustomerName nvarchar(50) [not null]
+  StartUtc datetime2 [not null]
+  EndUtc datetime2 [not null]
+  Notes nvarchar(200) [null]
+  IsCancelled bit [not null]
+  CreatedAtUtc datetime2 [not null]
+  CreatedById int [null]
+  LastUpdatedAtUtc datetime2 [null]
+  LastUpdatedById int [null]
+  IsDeleted bit [not null]
+  DeletedAtUtc datetime2 [null]
+  DeletedById int [null]
+  RowVersion rowversion [not null]
+
+  indexes {
+    StartUtc [name: 'IX_Bookings_StartUtc']
+    (TableId, StartUtc) [name: 'IX_Bookings_TableId_StartUtc']
+  }
+
+  Note: 'Table bookings.'
+}
+
+// People
+
+Table Users [headercolor: #1d1f2b] {
+  Id int [pk, increment, not null]
+  FullName nvarchar(50) [not null]
+  Role nvarchar(20) [not null, note: 'Owner, Manager or Cashier']
+  IsActive bit [not null]
+  MustChangePassword bit [not null]
+  Language nvarchar(5) [not null, note: 'en or ar']
+  CreatedAtUtc datetime2 [not null]
+  CreatedById int [null]
+  LastUpdatedAtUtc datetime2 [null]
+  LastUpdatedById int [null]
+  IsDeleted bit [not null]
+  DeletedAtUtc datetime2 [null]
+  DeletedById int [null]
+  UserName nvarchar(256) [null]
+  NormalizedUserName nvarchar(256) [null]
+  Email nvarchar(256) [null]
+  NormalizedEmail nvarchar(256) [null]
+  EmailConfirmed bit [not null]
+  PasswordHash nvarchar(max) [null]
+  SecurityStamp nvarchar(max) [null]
+  ConcurrencyStamp nvarchar(max) [null]
+  PhoneNumber nvarchar(max) [null]
+  PhoneNumberConfirmed bit [not null]
+  TwoFactorEnabled bit [not null]
+  LockoutEnd datetimeoffset [null]
+  LockoutEnabled bit [not null]
+  AccessFailedCount int [not null]
+  PendingEmail nvarchar(256) [null, note: 'New address waiting to be confirmed']
+
+  indexes {
+    NormalizedEmail [unique, name: 'EmailIndex', note: 'Only where IsDeleted=0 AND NormalizedEmail IS NOT NULL']
+    NormalizedUserName [unique, name: 'UserNameIndex', note: 'Only where IsDeleted=0']
+  }
+
+  Note: 'Staff accounts (ASP.NET Core Identity). The account named system owns the seeded records and cannot sign in.'
+}
+
+Table UserClaims [headercolor: #1d1f2b] {
+  Id int [pk, increment, not null]
+  UserId int [not null]
+  ClaimType nvarchar(max) [null]
+  ClaimValue nvarchar(max) [null]
+
+  indexes {
+    UserId [name: 'IX_UserClaims_UserId']
+  }
+
+  Note: 'ASP.NET Core Identity.'
+}
+
+Table UserLogins [headercolor: #1d1f2b] {
+  LoginProvider nvarchar(450) [not null]
+  ProviderKey nvarchar(450) [not null]
+  ProviderDisplayName nvarchar(max) [null]
+  UserId int [not null]
+
+  indexes {
+    (LoginProvider, ProviderKey) [pk]
+    UserId [name: 'IX_UserLogins_UserId']
+  }
+
+  Note: 'ASP.NET Core Identity.'
+}
+
+Table UserTokens [headercolor: #1d1f2b] {
+  UserId int [not null]
+  LoginProvider nvarchar(450) [not null]
+  Name nvarchar(450) [not null]
+  Value nvarchar(max) [null]
+
+  indexes {
+    (UserId, LoginProvider, Name) [pk]
+  }
+
+  Note: 'ASP.NET Core Identity.'
+}
+
+// System
+
+Table Settings [headercolor: #555866] {
+  Id int [pk, increment, not null]
+  CurrencyCode nvarchar(3) [not null, note: 'ISO code, such as EGP']
+  CreatedAtUtc datetime2 [not null]
+  CreatedById int [null]
+  LastUpdatedAtUtc datetime2 [null]
+  LastUpdatedById int [null]
+  IsDeleted bit [not null]
+  DeletedAtUtc datetime2 [null]
+  DeletedById int [null]
+  RowVersion rowversion [not null]
+
+  Note: 'One row with the settings of the restaurant.'
+}
+
+Table AuditLogs [headercolor: #555866] {
+  Id bigint [pk, increment, not null]
+  AtUtc datetime2 [not null]
+  UserId int [null]
+  UserName nvarchar(256) [null]
+  ApprovedById int [null]
+  Action nvarchar(30) [not null]
+  EntityType nvarchar(50) [not null]
+  EntityId nvarchar(50) [null]
+  TraceId nvarchar(32) [null]
+  IpAddress nvarchar(45) [null]
+
+  indexes {
+    AtUtc [name: 'IX_AuditLogs_AtUtc']
+    (EntityType, EntityId, AtUtc) [name: 'IX_AuditLogs_EntityType_EntityId_AtUtc']
+    TraceId [name: 'IX_AuditLogs_TraceId']
+    (UserId, AtUtc) [name: 'IX_AuditLogs_UserId_AtUtc']
+  }
+
+  Note: 'One row for each changed record or security event. Only ever added to.'
+}
+
+Table AuditLogDetails [headercolor: #555866] {
+  Id bigint [pk, increment, not null]
+  AuditLogId bigint [not null]
+  Field nvarchar(50) [not null]
+  OldValue nvarchar(max) [null]
+  NewValue nvarchar(max) [null]
+
+  indexes {
+    AuditLogId [name: 'IX_AuditLogDetails_AuditLogId']
+  }
+
+  Note: 'The changed fields of an audit row, before and after.'
+}
+
+// Relations
+
+Ref: AuditLogDetails.AuditLogId > AuditLogs.Id [delete: no action]
+Ref: BillIngredient.BillId > Bills.Id [delete: no action]
+Ref: BillIngredient.RawMaterialId > RawMaterials.Id [delete: no action]
+Ref: BillLines.BillId > Bills.Id [delete: no action]
+Ref: BillLines.MenuItemId > MenuItems.Id [delete: no action]
+Ref: Bookings.TableId > Tables.Id [delete: no action]
+Ref: Purchases.RawMaterialId > RawMaterials.Id [delete: no action]
+Ref: RecipeLines.MenuItemId > MenuItems.Id [delete: no action]
+Ref: RecipeLines.RawMaterialId > RawMaterials.Id [delete: no action]
+Ref: StockMovements.BillId > Bills.Id [delete: no action]
+Ref: StockMovements.PurchaseId > Purchases.Id [delete: no action]
+Ref: StockMovements.RawMaterialId > RawMaterials.Id [delete: no action]
+Ref: UserClaims.UserId > Users.Id [delete: no action]
+Ref: UserLogins.UserId > Users.Id [delete: no action]
+Ref: UserTokens.UserId > Users.Id [delete: no action]
+
+TableGroup Menu {
+  MenuItems
+  RecipeLines
+}
+
+TableGroup Stock {
+  RawMaterials
+  StockMovements
+  Purchases
+}
+
+TableGroup Sales {
+  Bills
+  BillLines
+  BillIngredient
+  ApprovalGrants
+  NumberCounters
+}
+
+TableGroup Bookings {
+  Tables
+  Bookings
+}
+
+TableGroup People {
+  Users
+  UserClaims
+  UserLogins
+  UserTokens
+}
+
+TableGroup System {
+  Settings
+  AuditLogs
+  AuditLogDetails
+}

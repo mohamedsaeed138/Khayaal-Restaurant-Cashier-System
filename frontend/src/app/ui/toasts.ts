@@ -34,7 +34,7 @@ export function formErrorKey(i18n: I18n, e: ApiError) {
   host: { 'aria-live': 'polite', class: 'toasts' },
   template: `
     @for (toast of toasts.list(); track toast.id) {
-      <div class="toast" [class.bad]="toast.kind === 'bad'">
+      <div class="toast" animate.leave="leaving" [class.bad]="toast.kind === 'bad'">
         <app-icon [name]="toast.kind === 'bad' ? 'warn' : 'check'" />
         <p>{{ toast.text }} @if (toast.code) { <small>{{ t('error.code') }} <bdi>{{ toast.code }}</bdi></small> }</p>
         <button type="button" class="icon-btn" [attr.aria-label]="t('close')" (click)="toasts.close(toast.id)"><app-icon name="close" /></button>

@@ -35,6 +35,17 @@ describe('Order', () => {
     expect(after.draft().idempotencyKey).not.toBe(key);
   });
 
+  it('is one order in two windows, and empty in both once it is saved', () => {
+    const here = make();
+    here.add(3);
+    localStorage.setItem('khayaal.order', JSON.stringify({ key: 'shared', lines: { 3: 2 } }));
+    dispatchEvent(new StorageEvent('storage', { key: 'khayaal.order' }));
+    expect(here.draft()).toEqual({ idempotencyKey: 'shared', lines: [{ menuItemId: 3, quantity: 2 }] });
+    localStorage.removeItem('khayaal.order');
+    dispatchEvent(new StorageEvent('storage', { key: 'khayaal.order' }));
+    expect(here.count()).toBe(0);
+  });
+
   it('never holds a negative, broken or huge quantity', () => {
     const order = make();
     order.set(1, -4); order.set(2, NaN); order.set(3, 99999);

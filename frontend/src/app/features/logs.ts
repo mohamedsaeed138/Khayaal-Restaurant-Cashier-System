@@ -9,12 +9,13 @@ import { LIST_UI } from '../ui';
   selector: 'app-logs',
   imports: [LIST_UI, RouterLink],
   host: { class: 'page' },
-  styles: `td { vertical-align: top; } .message { overflow-wrap: anywhere; min-width: 280px; } pre { max-height: 340px; overflow: auto; margin: 6px 0; padding: 12px; background: var(--bg); border-radius: 8px; font-size: .82rem; white-space: pre-wrap; } summary { cursor: pointer; min-height: 28px; }`,
+  styles: `td { vertical-align: top; padding-block: 12px; } .message { overflow-wrap: anywhere; min-width: 280px; } pre { max-height: 340px; overflow: auto; margin: 6px 0; padding: 12px; background: var(--bg); border-radius: 8px; font-size: .82rem; white-space: pre-wrap; } summary { cursor: pointer; min-height: 28px; }`,
   template: `
     <div class="toolbar">
       <app-search [list]="list" [label]="t('logs.search')" />
       <app-pick [list]="list" key="level" [label]="t('logs.level')" [options]="levels()" />
       <app-period [list]="list" />
+      <app-clear [list]="list" />
       <div class="end"><button type="button" class="btn ghost" (click)="list.reload()"><app-icon name="restore" /> {{ t('refresh') }}</button></div>
     </div>
     <app-list [list]="list"><table>

@@ -3,10 +3,8 @@ import { Component, inject, signal } from '@angular/core';
 import { Api } from '../../core/api';
 import { I18n } from '../../core/i18n';
 import { MenuItem } from '../../core/models';
+import { photoUrl } from '../../core/photo';
 import { FORM_UI } from '../../ui';
-
-/** The item's photo, or the original placeholder. */
-export function photoUrl(item?: MenuItem) { return item?.photoName ? `/api/menu/images/${item.id}/${item.photoName}` : 'brand/item-placeholder.webp'; }
 
 @Component({
   selector: 'app-item-form',

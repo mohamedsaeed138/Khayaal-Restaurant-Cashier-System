@@ -6,7 +6,10 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#17181f",
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "background_color": "#eb5668",
   "theme_color": "#17181f",
   "icons": [
     {

@@ -22,6 +22,7 @@ import { ReceiptDialog } from './receipt';
       <app-period [list]="list" />
       <label class="filter"><span>{{ t('bill.min') }}</span><input type="number" min="0" step="any" [value]="list.query()['minTotal'] ?? ''" (change)="list.set({ minTotal: $any($event.target).value })" /></label>
       <app-pick [list]="list" key="voided" [label]="t('status')" [options]="[{ value: false, label: t('bill.active') }, { value: true, label: t('bill.voided') }]" />
+      <app-clear [list]="list" />
       <div class="end"><app-export [list]="list" name="bills" /></div>
     </div>
     @if (list.extra()?.totals?.length) { <div class="cards">@for (m of list.extra()!.totals; track m.currencyCode) { <div class="card stat"><small>{{ t('bill.sum', { count: i18n.number(m.count) }) }}</small><b>{{ i18n.money(m.total, m.currencyCode) }}</b></div> }</div> }

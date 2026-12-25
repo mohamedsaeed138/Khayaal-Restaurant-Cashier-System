@@ -34,13 +34,12 @@ function emailLink(changed: () => void) {
   template: `
     <app-auth>
       <form (ngSubmit)="submit()">
-        <div class="welcome"><img src="brand/logo.webp" alt="" width="88" height="88" /><h1>{{ t('forgot.title') }}</h1></div>
-        @if (!session.canEmail()) { <p>{{ t('forgot.ask_owner') }}</p> }
-        @else if (sent()) { <p appFocus role="status">{{ t('forgot.sent') }}</p><small>{{ t('forgot.sent.hint') }}</small> }
+        @if (session.canEmail() === false) { <h1>{{ t('forgot.title') }}</h1><p>{{ t('forgot.ask_owner') }}</p> }
+        @else if (sent()) { <app-message [page]="true" kind="mail" [heading]="t('forgot.sent.title')" [text]="t('forgot.sent')" /><small>{{ t('forgot.sent.hint') }}</small> }
         @else {
-          <p>{{ t('forgot.text') }}</p>
+          <h1>{{ t('forgot.title') }}</h1><p>{{ t('forgot.text') }}</p>
           <app-field [label]="t('login.name')"><input name="username" [(ngModel)]="login" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required maxlength="256" autofocus /></app-field>
-          @if (form.error()) { <p class="form-error" role="alert"><app-icon name="warn" /> {{ t(form.error()) }}</p> }
+          @if (form.error()) { <app-message kind="bad" [heading]="form.heading()" [text]="t(form.error())" /> }
           <button class="btn big" [disabled]="form.busy() || !login().trim()">{{ t(form.busy() ? 'working' : 'forgot.send') }}</button>
         }
         <a class="link" routerLink="/login">{{ t('login.back') }}</a>
@@ -63,12 +62,12 @@ export class ForgotPage {
   template: `
     <app-auth>
       <form (ngSubmit)="submit()">
-        <div class="welcome"><img src="brand/logo.webp" alt="" width="88" height="88" /><h1>{{ t('reset.title') }}</h1></div>
-        @if (done()) { <p appFocus role="status">{{ t('reset.done') }}</p><a class="btn big" routerLink="/login">{{ t(session.user() ? 'continue' : 'login.submit') }}</a> }
-        @else if (!link()) { <p role="alert">{{ t('link.missing') }}</p><a class="btn big" routerLink="/forgot-password">{{ t('link.new') }}</a> }
+        @if (done()) { <app-message [page]="true" kind="good" [heading]="t('reset.done.title')" [text]="t('reset.done')" /><a class="btn big" routerLink="/login">{{ t(session.user() ? 'continue' : 'login.submit') }}</a> }
+        @else if (!link()) { <app-message [page]="true" kind="bad" [heading]="t('link.missing.title')" [text]="t('link.missing')" /><a class="btn big" routerLink="/forgot-password">{{ t('link.new') }}</a> }
         @else {
+          <h1>{{ t('reset.title') }}</h1>
           <app-new-password />
-          @if (form.error()) { <p class="form-error" role="alert"><app-icon name="warn" /> {{ t(form.error()) }}</p> }
+          @if (form.error()) { <app-message kind="bad" [heading]="form.heading()" [text]="t(form.error())" /> }
           <button class="btn big" [disabled]="form.busy()">{{ t(form.busy() ? 'working' : 'save') }}</button>
           @if (form.error() === 'error.auth.link_invalid') { <a class="link" routerLink="/forgot-password">{{ t('link.new') }}</a> }
         }
@@ -101,14 +100,13 @@ export class ResetPage {
   template: `
     <app-auth>
       <form (ngSubmit)="submit()">
-        <div class="welcome"><img src="brand/logo.webp" alt="" width="88" height="88" /><h1>{{ t('confirm.title') }}</h1></div>
-        @if (done()) { <p appFocus role="status">{{ t('confirm.done') }}</p><a class="btn big" routerLink="/login">{{ t(session.user() ? 'continue' : 'login.submit') }}</a> }
+        @if (done()) { <app-message [page]="true" kind="good" [heading]="t('confirm.done.title')" [text]="t('confirm.done')" /><a class="btn big" routerLink="/login">{{ t(session.user() ? 'continue' : 'login.submit') }}</a> }
         @else if (link()?.email) {
-          <p>{{ t('confirm.text') }}</p><p class="big-text wrap"><bdi>{{ link()!.email }}</bdi></p>
-          @if (form.error()) { <p class="form-error" role="alert"><app-icon name="warn" /> {{ t(form.error()) }}</p> }
+          <h1>{{ t('confirm.title') }}</h1><p>{{ t('confirm.text') }}</p><p class="big-text wrap"><bdi>{{ link()!.email }}</bdi></p>
+          @if (form.error()) { <app-message kind="bad" [heading]="form.heading()" [text]="t(form.error())" /> }
           <button class="btn big" [disabled]="form.busy()">{{ t(form.busy() ? 'working' : 'confirm.action') }}</button>
         }
-        @else { <p role="alert">{{ t('confirm.missing') }}</p><a class="btn big" routerLink="/login">{{ t(session.user() ? 'continue' : 'login.submit') }}</a> }
+        @else { <app-message [page]="true" kind="bad" [heading]="t('link.missing.title')" [text]="t('confirm.missing')" /><a class="btn big" routerLink="/login">{{ t(session.user() ? 'continue' : 'login.submit') }}</a> }
       </form>
     </app-auth>`,
 })

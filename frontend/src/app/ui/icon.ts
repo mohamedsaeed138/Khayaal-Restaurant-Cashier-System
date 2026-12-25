@@ -24,16 +24,18 @@ const PATHS = {
   key: 'M14 10a5 5 0 1 1-10 0 5 5 0 0 1 10 0zM13 13l8 8M17 17l2-2', out: 'M10 4H4v16h6M15 8l4 4-4 4M19 12H9',
   user: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21c0-4 3.500-7 8-7s8 3 8 7',
   image: 'M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15.500 9a1 1 0 1 1-2 0 1 1 0 0 1 2 0z', stock: 'M7 4v13M3 8l4-4 4 4M17 20V7M13 16l4 4 4-4', next: 'M9 5l7 7-7 7', down: 'M6 9l6 6 6-6',
+  back: 'M19 12H5M11 6l-6 6 6 6', forward: 'M5 12h14M13 6l6 6-6 6', reload: 'M20 12a8 8 0 1 1-2.400-5.700L20 8.500M20 3.500v5h-5',
   globe: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9z',
   sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M5 19l1.400-1.400M17.600 6.400L19 5',
   moon: 'M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z', screen: 'M3 4h18v12H3zM8 21h8M12 16v5', mail: 'M3 5h18v14H3zM3 7l9 6 9-6', prev: 'M15 5l-7 7 7 7',
+  menu: 'M4 6h16M4 12h16M4 18h16', eye: 'M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', hide: 'M4 4l16 16M9.500 5.300A10 10 0 0 1 12 5c4 0 7 2 10 7a18 18 0 0 1-3 3.700M6 7.300A17 17 0 0 0 2 12c3 5 6 7 10 7a10 10 0 0 0 4.500-1M10 10a3 3 0 0 0 4 4',
 } as const;
 export type IconName = keyof typeof PATHS;
 
 @Component({
   selector: 'app-icon',
   template: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="path()" /></svg>`,
-  host: { '[class.dots]': `name() === 'more'`, '[class.flip]': `name() === 'next' || name() === 'prev' || name() === 'out'` },
+  host: { '[class.dots]': `name() === 'more'`, '[class.flip]': `['next', 'prev', 'out', 'back', 'forward'].includes(name())` },
 })
 export class Icon {
   readonly name = input.required<IconName>();

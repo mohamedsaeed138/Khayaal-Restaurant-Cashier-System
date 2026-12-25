@@ -3,6 +3,7 @@ import { Api } from '../core/api';
 import { I18n } from '../core/i18n';
 import { ListState } from '../core/list-state';
 import { BestSale, BestSalesReport } from '../core/models';
+import { photoUrl } from '../core/photo';
 import { LIST_UI } from '../ui';
 
 @Component({
@@ -18,6 +19,7 @@ import { LIST_UI } from '../ui';
       @if ((list.extra()?.currencies?.length ?? 0) > 1) {
         <label class="filter"><span>{{ t('currency') }}</span><select (change)="list.set({ currency: $any($event.target).value })">@for (c of list.extra()!.currencies; track c) { <option [value]="c" [selected]="c === list.extra()!.currencyCode">{{ c }}</option> }</select></label>
       }
+      <app-clear [list]="list" />
       <div class="end"><app-export [list]="list" name="best-sales" /></div>
     </div>
     @if (list.extra(); as r) { <div class="cards">
@@ -28,7 +30,7 @@ import { LIST_UI } from '../ui';
     <app-list [list]="list"><table>
       <thead><tr><th app-sort="item" [list]="list">{{ t('item') }}</th><th app-sort="category" [list]="list">{{ t('category') }}</th><th class="num" app-sort="quantity" [list]="list">{{ t('best.sold') }}</th><th class="num" app-sort="total" [list]="list">{{ t('total') }}</th><th>{{ t('best.share') }}</th><th app-sort="firstSale" [list]="list">{{ t('best.first') }}</th><th app-sort="lastSale" [list]="list">{{ t('best.last') }}</th></tr></thead>
       <tbody>@for (s of list.items(); track s.menuItemId) { <tr>
-        <td><b><bdi>{{ s.item }}</bdi></b> @if (s.isDeleted) { <span class="pill">{{ t('deleted') }}</span> }</td><td><bdi>{{ s.category }}</bdi></td><td class="num">{{ i18n.number(s.quantity) }}</td><td class="num">{{ i18n.money(s.total, currency()) }}</td>
+        <td><div class="named"><span class="thumb"><img [src]="photo(s)" [class.none]="!s.photoName" alt="" width="38" height="38" loading="lazy" /></span><b><bdi>{{ s.item }}</bdi></b> @if (s.isDeleted) { <span class="pill">{{ t('deleted') }}</span> }</div></td><td><bdi>{{ s.category }}</bdi></td><td class="num">{{ i18n.number(s.quantity) }}</td><td class="num">{{ i18n.money(s.total, currency()) }}</td>
         <td>{{ share(s) }}%<span class="share" aria-hidden="true"><i [style.width.%]="share(s)"></i></span></td><td class="nowrap">{{ i18n.day(s.firstSaleUtc) }}</td><td class="nowrap">{{ i18n.day(s.lastSaleUtc) }}</td></tr> }</tbody>
     </table></app-list>`,
 })
@@ -39,5 +41,6 @@ export class BestSalesPage {
   readonly categories = signal<string[]>([]);
   readonly currency = computed(() => this.list.extra()?.currencyCode);
   constructor() { void inject(Api).get<string[]>('menu/categories').then((c) => this.categories.set(c)); }
+  photo(s: BestSale) { return photoUrl({ id: s.menuItemId, photoName: s.photoName }); }
   share(s: BestSale) { const total = this.list.extra()?.total; return total ? Math.round((s.total / total) * 1000) / 10 : 0; }
 }

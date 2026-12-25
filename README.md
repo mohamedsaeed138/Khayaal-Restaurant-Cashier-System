@@ -106,6 +106,8 @@ backend/tests                       unit tests, and API tests on a real SQL Serv
 frontend/src/app                    core, shared ui, shell, and one file or folder per screen
 ```
 
+The database is described in [docs/database.dbml](docs/database.dbml). Paste it into [dbdiagram.io](https://dbdiagram.io) to see the diagram.
+
 ## Screenshots
 
 The food photos come from Wikimedia Commons: [authors and licences](backend/src/Khayaal.Api/SamplePhotos/CREDITS.md).
@@ -117,8 +119,7 @@ The food photos come from Wikimedia Commons: [authors and licences](backend/src/
 | ![Raw materials](Screenshots/v2/raw.png) | ![Best sales](Screenshots/v2/best-sales.png) |
 | ![Audit](Screenshots/v2/audit.png) | ![Login](Screenshots/v2/login.png) |
 | ![Light theme](Screenshots/v2/home-light.png) | ![Account](Screenshots/v2/account.png) |
-
-<img src="Screenshots/v2/phone.png" alt="On a phone" width="260">
+| ![Credits](Screenshots/v2/credits.png) | <img src="Screenshots/v2/phone.png" alt="On a phone" width="260"> |
 
 <details>
 <summary>The original desktop app (v1.0.0)</summary>
